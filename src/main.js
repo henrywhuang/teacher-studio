@@ -130,7 +130,9 @@ function openTab(tab, frame = true) {
     const c = state.camera
     if (tab === 'face' && c.focus !== 'head') scene.refocus('head')
     else if (tab === 'clothes' && c.focus !== 'body') scene.refocus('body')
-    else if (tab === 'hair') scene.reset('bust', Math.abs(c.yaw) < 40 ? 135 : c.yaw)
+    // Keep a selected facial close-up in place while comparing haircuts.
+    else if (tab === 'hair' && c.focus !== 'head')
+      scene.reset('bust', Math.abs(c.yaw) < 40 ? 135 : c.yaw)
     else if (tab === 'motion' && ['hand.L', 'hand.R', 'feet'].includes(c.focus)) scene.reset('body')
     else if (tab === 'hands' && c.focus !== 'body' && !c.focus.startsWith('hand.')) scene.reset('body')
   }
@@ -580,6 +582,9 @@ function updateParam(name, n) {
       d.querySelector('.needle').style.transform = 'rotate(' + v + 'deg)'
     }
   }
+  if (name === 'CrownLift')
+    for (const el of aside.querySelectorAll('[data-crown]'))
+      el.setAttribute('aria-pressed', +el.dataset.crown === v)
   if (name === 'Wind')
     for (const el of aside.querySelectorAll('[data-wind-level]'))
       el.setAttribute('aria-pressed', +el.dataset.windLevel === v)
@@ -686,7 +691,8 @@ aside.addEventListener('click', (e) => {
   } else if (d.gesture) {
     for (const side of ui.hand) a.hands[side] = d.gesture
     if (ui.hand !== 'LR') scene.reset('hand.' + ui.hand, state.camera.yaw)
-  } else if (d.windLevel !== undefined) a.wind.Wind = +d.windLevel
+  } else if (d.crown !== undefined) return updateParam('CrownLift', +d.crown)
+  else if (d.windLevel !== undefined) a.wind.Wind = +d.windLevel
   else if (d.action === 'stand') return choosePose('Rest')
   else if (d.action === 'playAll') {
     if (ui.playlist) {
@@ -711,7 +717,7 @@ aside.addEventListener('click', (e) => {
   else if (d.action === 'relax') {
     a.hands = { L: 'rest', R: 'rest' }
   } else if (d.action === 'resetWind') {
-    a.wind = { ...wind }
+    a.wind = { ...wind, CrownLift: a.wind.CrownLift }
   } else return
   syncActor()
   renderPanel()

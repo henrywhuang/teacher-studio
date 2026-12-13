@@ -218,6 +218,12 @@ function windPanel(s, ui) {
           '髮型視角',
           variants('view', String(s.camera.yaw), { 0: '正面', 90: '左側', 180: '背面', '-90': '右側' }),
         ) +
+        section(
+          '髮頂',
+          variants('crown', a.wind.CrownLift.toFixed(2), {
+            '-1.00': '服貼', '0.00': '原髮型', '1.00': '蓬鬆',
+          }) + slider(a, 'CrownLift'),
+        ) +
         section('風向', compass(a) + slider(a, 'Heading'), subbutton('resetWind', '還原')) +
         section('風力', intro + sliders(a, ['Wind', 'Tempo'])) +
         detail('馬尾與鬢髮', sliders(a, ['Fan', 'Drape', 'LockGuide']), 'locks', ui.open)

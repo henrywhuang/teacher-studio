@@ -1,4 +1,5 @@
 import { prepareNormalSupport } from './deform/adjacency.js'
+import { crownGuide } from './crown.js'
 import { cameraSupport } from './bounds.js'
 import { fitGarment } from './fit/index.js'
 import { armholes } from './tailoring.js'
@@ -556,6 +557,13 @@ export async function createActor(options = {}, onSurface = () => {}) {
           if (facial && speech) addFrame(p, s.id, tracks.voice)
           else if (motion) addFrame(p, s.id, tracks[s.wardrobe])
           else addPacked(p, act.blocks, s.id, 1 / meta.units)
+          // Only the swept locks and their fine fibres share the crown.
+          // Lazy construction keeps the neutral cut free of extra uploads.
+          if (ac.wind.CrownLift && (s.id === 'p39' || s.id === 'p40')) {
+            const guide = (x.crown ??= crownGuide(x.base))
+            const amount = clamp(ac.wind.CrownLift, -1, 1)
+            for (let j = 0; j < p.length; j++) p[j] += amount * guide[j]
+          }
           if (x.hand) adjustCuff(p, s.id, a.cuffs, active.key, f, active.exercise)
           if (x.hand && ac.hands[s.side] !== 'rest') {
             const target = x.hand.work

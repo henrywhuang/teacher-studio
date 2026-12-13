@@ -76,6 +76,7 @@ export const ranges = {
   LidLift: ['眼瞼展開', 0, 1],
   GazeX: ['水平視線', -1, 1],
   GazeY: ['垂直視線', -1, 1],
+  CrownLift: ['髮頂蓬鬆度', -1, 1],
   Wind: ['風力', 0, 1],
   Tempo: ['陣風頻率', 0.05, 3],
   Heading: ['風向', -180, 180],
@@ -85,6 +86,7 @@ export const ranges = {
 }
 export const rates = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2]
 export const wind = Object.freeze({
+  CrownLift: 0,
   Wind: 0.12,
   Heading: 15,
   Tempo: 0.82,
