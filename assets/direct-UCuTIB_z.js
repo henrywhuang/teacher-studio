@@ -1,4 +1,4 @@
-import{V as R}from"./three-DUO6vBN-.js";import{f as ee,n as te,p as ne,l as ie,b as se,F as re,c as ae}from"./actor-CVlvMGzx.js";import{c as oe}from"./deform-BMhTKlYM.js";import"./index-40CS-jiU.js";const V=`struct Frame {
+import{V as R}from"./three-DUO6vBN-.js";import{f as ee,n as te,p as ne,l as ie,b as se,F as re,c as ae}from"./actor-Cwj_r5ad.js";import{c as oe}from"./deform-DPhP2jXw.js";import"./index-BFKfbWTa.js";const V=`struct Frame {
   camera: mat4x4f,
   light: mat4x4f,
   right: vec4f,
