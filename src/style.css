@@ -1837,9 +1837,9 @@ body.focus #feedback {
 }
 .film-wait {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  left: 14px;
+  top: 12px;
+  font-size: 13px;
   display: inline-flex;
   align-items: center;
   gap: 10px;

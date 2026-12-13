@@ -18,16 +18,22 @@ export function cinema({ actor, share, perform, showDialog }) {
     clearTimeout(waiting)
     loading.hidden = true
   }
+  // WebKit can stay at HAVE_CURRENT_DATA when paused after a seek.
+  // The current frame is ready even if playback has no future frames yet.
+  function enoughData() {
+    const pausedFrame = video.paused && !video.seeking
+    return video.readyState >= (pausedFrame ? video.HAVE_CURRENT_DATA : video.HAVE_FUTURE_DATA)
+  }
   function buffering() {
     buffered()
     waiting = setTimeout(() => {
-      if (screen.open && current && warning.hidden && video.readyState < 3) loading.hidden = false
+      if (screen.open && current && warning.hidden && !enoughData()) loading.hidden = false
     }, 300)
   }
   video.onwaiting = buffering
   video.oncanplay = video.onplaying = buffered
-  video.onloadeddata = () => {
-    if (video.paused && video.readyState >= 2) buffered()
+  video.onloadeddata = video.onseeked = video.onpause = () => {
+    if (enoughData()) buffered()
   }
   const base = new URL('films/', document.baseURI)
   const mediaPath = (name) => {
