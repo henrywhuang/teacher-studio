@@ -16,17 +16,42 @@ function version(folder) {
 }
 
 const { atlas, eyeLayer, cuffs } = JSON.parse(readFileSync('public/assets/scene.json', 'utf8'))
+const revision = version('public/assets')
 const sizes = {}
 for (const name of readdirSync('public/assets', { recursive: true }).sort()) {
   if (name.startsWith('.') || !/\.(webp|bin)$/.test(name)) continue
   sizes[name.replaceAll('\\', '/')] = statSync(join('public/assets', name)).size
 }
 
+// Start texture decoding while the entry module is being fetched. Use the
+// exact URL and credentials mode of imageAsset. Keep movie links media-only.
+const earlyLook = {
+  name: 'teacher-first-frame',
+  apply: 'build',
+  transformIndexHtml() {
+    if (!atlas) return []
+    const href = JSON.stringify('./assets/' + atlas + '?v=' + revision)
+    return [{
+      tag: 'script',
+      injectTo: 'head',
+      children: `if (!new URLSearchParams(location.hash.slice(1)).has('film')) {
+        const image = document.createElement('link')
+        image.rel = 'preload'
+        image.as = 'image'
+        image.crossOrigin = 'anonymous'
+        image.href = ${href}
+        document.head.appendChild(image)
+      }`,
+    }]
+  },
+}
+
 export default defineConfig({
+  plugins: [earlyLook],
   define: {
     __BOOT_LOOK__: JSON.stringify({ atlas, eyeLayer, cuffs }),
     __PACK_BYTES__: JSON.stringify(sizes),
-    __STUDIO_REVISION__: JSON.stringify(version('public/assets')),
+    __STUDIO_REVISION__: JSON.stringify(revision),
     __FILMS_REVISION__: JSON.stringify(version('public/films')),
   },
   // Keep the 3D library cacheable across changes to the stage and controls.

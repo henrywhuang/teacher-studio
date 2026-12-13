@@ -36,8 +36,12 @@ fn hair(v: Surface, pigment: vec3f, n: vec3f, halfDir: vec3f, gloss: f32) -> vec
   let strand = wave(8.63*fibre+.35*sin(1.16*v.thread.z+1.24*fibre));
   let fine = fibreNoise(1.27*v.thread)+.44*fibreNoise(2.54*v.thread);
   let grain = .33*streak + .32*satin + .17*strand + .72*fine;
+  // Keep the broad reflection on the brushed direction while the
+  // smaller secondary lobe follows the moving fill.
+  let room = unit(scene.view.xyz + unit(vec3f(.42,-1.,.66)));
+  let roomAngle = dot(flow,room) + .095*grain;
   let c = dot(flow,halfDir) + .095*grain;
-  let lobe = bell(c,-.095,.136) + .34*bell(c,.19,.235);
+  let lobe = .54*bell(roomAngle,-.095,.157) + .43*bell(c,-.095,.136) + .30*bell(c,.19,.235);
   let spec = mix(gloss,lobe,smoothstep(.25,.9,length(flow)));
   let facing = smoothstep(-.2,.84,dot(scene.key.xyz,n));
   let scatter = .81 + .19*wave(.39*v.thread.x-.31*v.thread.y);
@@ -138,6 +142,74 @@ fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
   return rgb;
 }
 
+// Diffuse response calibrated on the same 3-D surfaces from a full orbit.
+// Its inputs are material, normal and lighting, with no pose-specific terms.
+fn studioFill(v: Surface, colour: vec3f, n: vec3f, ambient: f32, facing: f32,
+              forward: vec3f, backlight: f32) -> vec3f {
+  var rgb = colour;
+  let dye = v.colour;
+  // Use the studio's fixed fill on diffuse material. The softbox
+  // travelling with the camera still supplies glints and casts shadows.
+  let deficit = 1.-ambient;
+  let slope = n.x*n.x;
+  let diagonal = n.x*n.y;
+  let edge = 1.-facing;
+  var bank = 0.;
+  if paint.kind == 14u {
+    switch paint.pattern {
+      case 0u: {
+        if dye.r > .75 {
+          bank = 1.36*deficit + .188*n.z - .47*slope - .11*n.z*n.z - .042
+               + .12*smoothstep(.075,.245,deficit);
+        }
+      }
+      case 1u,3u: {
+        bank = 1.55*deficit + .12*n.z - .13*slope + .037*n.x - .022*n.y - .019;
+      }
+      case 2u: {
+        bank = 1.51*deficit + .36*n.z - .19*diagonal - .19*n.z*n.z - .08;
+      }
+      case 6u: {
+        if dye.r > .32 {
+          bank = 1.83*deficit + .179*n.z - .192*diagonal - .084*edge - .041;
+        }
+      }
+      default: {}
+    }
+  }
+  if paint.kind == 13u {
+    bank = 1.62*deficit + .22*n.z - .1*slope - .129*edge - .047;
+  }
+  if paint.kind == 1u {
+    let faceLight = 1.-smoothstep(.21,.62,-n.z)*backlight;
+    let falloff = faceLight*(1.-smoothstep(.09,.51,v.cut.z));
+    let cool = .48*deficit + .094*n.z - .087*n.z*n.z - .032*slope;
+    bank = falloff*(cool + .036*n.x + .052*diagonal - .017*edge - .008);
+    let collar = smoothstep(.25,.71,v.cut.z);
+    rgb += vec3f(.010,.004,.001)*collar;
+  }
+  if paint.kind == 11u || paint.kind == 12u {
+    // The part is sheltered by the two raised banks. The lighter
+    // highlights of the scalp bake should not get a second full key.
+    let rel = v.point-scene.head.xyz;
+    let part = bell(dot(rel,scene.left.xyz),.006,.011);
+    let level = dot(rel,scene.crown.xyz);
+    let roots = smoothstep(.021,.058,dot(rel,forward)) * bell(level,.113,.018);
+    let shade = .286*part*roots*smoothstep(.145,.225,dye.r);
+    let umber = smoothstep(.142,.273,dye.r);
+    bank = .046*n.x + .064*diagonal + .067*edge + .021*n.z - .023;
+    rgb *= (1.-shade)*mix(vec3f(.955,.94,.91),vec3f(1.066,1.075,1.065),umber);
+  }
+  if paint.kind == 3u || paint.kind == 4u {
+    // At floor level the warm return is weaker than at the raised palm.
+    let high = smoothstep(.19,1.23,v.point.z);
+    let fill = .95*deficit + .056*n.y + .11*n.z - .117*slope - .085*edge;
+    bank = fill + mix(-.026,.104,high) - .042*diagonal - .065*n.z*n.z;
+    rgb *= mix(vec3f(.991,.994,1.017),vec3f(1.014,1.,1.),high);
+  }
+  return rgb * (1.+clamp(bank,-.18,.44));
+}
+
 @fragment fn shade(v: Surface) -> @location(0) vec4f {
   let face = unit(cross(dpdy(v.point),dpdx(v.point)));
   let normal = select(face,unit(v.normal),dot(v.normal,v.normal)>1.e-16);
@@ -235,6 +307,8 @@ fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
   if paint.kind == 14u && paint.pattern >= 1u && paint.pattern <= 4u {
     rgb *= vec3f(.972,.997,.985)-vec3f(.178,.126,.133)*rear;
   }
+
+  rgb = studioFill(v,rgb,n,ambient,facing,forward,backlight);
   let alpha = sat(v.coverage);
   return vec4f(clamp(rgb,vec3f(0.),vec3f(1.))*alpha,alpha);
 }

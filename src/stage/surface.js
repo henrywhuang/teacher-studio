@@ -162,8 +162,12 @@ vec3 hairLight(vec3 pigment, vec3 normal, vec3 halfDir, float gloss) {
     float hair = wave(8.63*fibre + .35*sin(1.16*vThread.z + 1.24*fibre));
     float fine = threadNoise(1.27*vThread) + .44*threadNoise(2.54*vThread);
     float grain = .33*streak + .32*satin + .17*hair + .72*fine;
-    float c = dot(flow, halfDir) + .095*grain;
-    float lobe = pin(c, -.095, .136) + .34 * pin(c, .19, .235);
+    // Keep the broad reflection on the brushed direction while the
+    // smaller secondary lobe follows the moving fill.
+    vec3 room = unit(uView + unit(vec3(.42,-1.,.66)));
+    float roomAngle = dot(flow,room) + .095*grain;
+    float c = dot(flow,halfDir) + .095*grain;
+    float lobe = .54*pin(roomAngle,-.095,.157) + .43*pin(c,-.095,.136) + .30*pin(c,.19,.235);
     float spec = mix(gloss, lobe, smoothstep(.25, .9, length(flow)));
     float facing = smoothstep(-.2, .84, dot(uKey, normal));
     float scatter = .81 + .19 * wave(.39*vThread.x - .31*vThread.y);
@@ -210,6 +214,77 @@ vec3 brushedMetal(vec3 n, vec3 tint, float ndv) {
 
 // Inputs are authored as display-referred sRGB. Preserve painted colour
 // relationships while adding soft geometric modulation and broad highlights.
+// Keep this material response in step with gpu/surface.wgsl.
+vec3 studioFill(vec3 colour, vec3 n, float ambient, float facing,
+                vec3 forward, float backlight) {
+  vec3 rgb = colour;
+  // Use the studio's fixed fill on diffuse material. The softbox
+  // travelling with the camera still supplies glints and casts shadows.
+  float deficit = 1.-ambient;
+  float slope = n.x*n.x;
+  float diagonal = n.x*n.y;
+  float edge = 1.-facing;
+  float bank = 0.;
+  if (uSurface == 14) {
+    switch (uPattern) {
+      case 0: {
+        if (vPaint.r > .75) {
+          bank = 1.36*deficit + .188*n.z - .47*slope - .11*n.z*n.z - .042
+               + .12*smoothstep(.075,.245,deficit);
+        }
+        break;
+      }
+      case 1:
+      case 3: {
+        bank = 1.55*deficit + .12*n.z - .13*slope + .037*n.x - .022*n.y - .019;
+        break;
+      }
+      case 2: {
+        bank = 1.51*deficit + .36*n.z - .19*diagonal - .19*n.z*n.z - .08;
+        break;
+      }
+      case 6: {
+        if (vPaint.r > .32) {
+          bank = 1.83*deficit + .179*n.z - .192*diagonal - .084*edge - .041;
+        }
+        break;
+      }
+      default: break;
+    }
+  }
+  if (uSurface == 13) {
+    bank = 1.62*deficit + .22*n.z - .1*slope - .129*edge - .047;
+  }
+  if (uSurface == 1) {
+    float faceLight = 1.-smoothstep(.21,.62,-n.z)*backlight;
+    float falloff = faceLight*(1.-smoothstep(.09,.51,vCut.z));
+    float cool = .48*deficit + .094*n.z - .087*n.z*n.z - .032*slope;
+    bank = falloff*(cool + .036*n.x + .052*diagonal - .017*edge - .008);
+    float collar = smoothstep(.25,.71,vCut.z);
+    rgb += vec3(.010,.004,.001)*collar;
+  }
+  if (uSurface == 11 || uSurface == 12) {
+    // The part is sheltered by the two raised banks. The lighter
+    // highlights of the scalp bake should not get a second full key.
+    vec3 rel = vPos-uHead;
+    float part = pin(dot(rel,uLeft),.006,.011);
+    float level = dot(rel,uCrown);
+    float roots = smoothstep(.021,.058,dot(rel,forward)) * pin(level,.113,.018);
+    float shade = .286*part*roots*smoothstep(.145,.225,vPaint.r);
+    float umber = smoothstep(.142,.273,vPaint.r);
+    bank = .046*n.x + .064*diagonal + .067*edge + .021*n.z - .023;
+    rgb *= (1.-shade)*mix(vec3(.955,.94,.91),vec3(1.066,1.075,1.065),umber);
+  }
+  if (uSurface == 3 || uSurface == 4) {
+    // At floor level the warm return is weaker than at the raised palm.
+    float high = smoothstep(.19,1.23,vPos.z);
+    float fill = .95*deficit + .056*n.y + .11*n.z - .117*slope - .085*edge;
+    bank = fill + mix(-.026,.104,high) - .042*diagonal - .065*n.z*n.z;
+    rgb *= mix(vec3(.991,.994,1.017),vec3(1.014,1.,1.),high);
+  }
+  return rgb * (1.+clamp(bank,-.18,.44));
+}
+
 void main() {
   vec3 n = unit(vNormal);
   if (dot(n,n) < .1) n = unit(cross(dFdx(vPos), dFdy(vPos)));
@@ -396,6 +471,7 @@ void main() {
     rgb *= vec3(.882,.909,.906)-vec3(.041,.039,.039)*rear;
   if (uSurface == 14 && uPattern >= 1 && uPattern <= 4)
     rgb *= vec3(.972,.997,.985)-vec3(.178,.126,.133)*rear;
+  rgb = studioFill(rgb,n,ambient,ndv,forward,backlight);
   float alpha = 1.;
   #ifdef FINE_FIBRE
     alpha = clamp(vCoverage,0.,1.);
