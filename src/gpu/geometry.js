@@ -1,3 +1,4 @@
+import { lensCoordinates } from '../stage/accessories.js'
 import { prepareGroom } from '../stage/groom.js'
 import { pattern } from '../stage/textiles.js'
 import { bind, samples, filmFormat, depthFormat, shadowFormat } from './pipelines.js'
@@ -71,7 +72,6 @@ function pack(buffer, attributes, surface) {
     uv = attributes.uv.array
   const mask = attributes.mask.array,
     p = attributes.position.array
-  const gem = surface.id === 'p64' ? surface.mesh.geometry.boundingBox : null
   const skin = surface.area === 'head'
   for (let i = 0, j = 0, k = 0; i < mask.length; i++, j += 3, k += 14) {
     const b = 4 * k
@@ -97,13 +97,8 @@ function pack(buffer, attributes, surface) {
     out[k + 13] = mask[i]
     if (skin) {
       const lower = 1.436 + 0.018 * smooth((Math.abs(p[j]) - 0.016) / 0.03)
-      out[k + 7] = smooth((1.427 - p[j + 2]) / 0.035)
+      out[k + 7] = smooth((1.463 - p[j + 2]) / 0.1)
       out[k + 13] *= smooth((p[j + 2] - lower) / 0.015)
-    }
-    if (gem) {
-      const { min, max } = gem
-      out[k + 2] = (2 * p[j] - min.x - max.x) / (max.x - min.x)
-      out[k + 3] = (2 * p[j + 2] - min.z - max.z) / (max.z - min.z)
     }
   }
 }
@@ -185,6 +180,12 @@ export class Geometry {
       },
     }
     const model = { id: surface.id, area: surface.area, mesh: { geometry: charts } }
+    // Author the brooch chart before any pose updates its world bounds.
+    // Otherwise the first pose selected changes the centre of the jewel.
+    if (surface.id === 'p64') {
+      charts.boundingBox = geometry.boundingBox
+      lensCoordinates(charts)
+    }
     const cut = pattern(model)
     this.gather(model)
     const kind = kinds[surface.area] ?? 20

@@ -2,7 +2,7 @@
 // Preserve the native +Z up, -Y forward coordinates through both passes.
 struct Stage {
   wave: vec4f,        // heading cosine, sine, strength, temporal phase
-  shape: vec4f,       // fan difference, free tail, free fringe, reserved
+  shape: vec4f,       // fan difference, free tail, free fringe, first thorax row
   joints: array<vec4f, 768>,
 }
 @group(0) @binding(0) var<uniform> stage: Stage;
@@ -45,9 +45,28 @@ fn posed(i: u32, flags: u32) -> vec3f {
   let wave = (.54 + .65 * sin(phase) + .22 * sin(1.73*phase + .41) +
               .079 * cos(3.1*phase)) * stage.wave.z * select(.018,.089,tail) * bend;
   let lift = select(stage.shape.z, stage.shape.y, tail) * bend;
-  q.x += wave * stage.wave.x + r.x * select(sign(p.x)*lift*.009, p.x*stage.shape.x*t, tail);
-  q.y += wave * stage.wave.y + lift * select(-.018, .047, tail);
-  q.z += wave * wave * select(3.1, 1.25, tail) + lift * select(.006, .026, tail);
+  if (tail) {
+    // The soft stop acts only into the torso. Along the coat and away
+    // from it, preserve the original phase and displacement.
+    let j = u32(stage.shape.w);
+    let back = vec3f(stage.joints[j].y, stage.joints[j+1u].y, stage.joints[j+2u].y);
+    let across = vec3f(r.x,stage.joints[b+1u].x,stage.joints[b+2u].x);
+    let delta = vec3f(wave*stage.wave.xy, wave*wave*1.25+lift*.026) +
+                across*(p.x*stage.shape.x*t) + back*(lift*.047);
+    let inward = max(0., -dot(back,delta));
+    let origin = vec3f(stage.joints[j].w,stage.joints[j+1u].w,stage.joints[j+2u].w);
+    let rear = dot(q-origin,back);
+    let travel = max(0.,rear-.116);
+    let ratio = inward / (.0003 + .0018*bend + travel);
+    let nearCoat = saturate((.130-rear)/.036);
+    let sweep = dot(delta,delta);
+    let glide = .008 * nearCoat*nearCoat * sweep / (sweep+.000625);
+    q += delta + back*(glide + inward - inward*inverseSqrt(1. + ratio*ratio));
+  } else {
+    q.x += wave * stage.wave.x + r.x * sign(p.x)*lift*.009;
+    q.y += wave * stage.wave.y - lift*.018;
+    q.z += wave * wave * 3.1 + lift*.006;
+  }
   return q;
 }
 

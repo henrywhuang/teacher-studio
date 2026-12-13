@@ -50,6 +50,12 @@ export function viewport(canvas, session) {
     spin(false)
     camera({ focus, yaw, pitch: 0, zoom: 1, x: 0, y: 0 })
   }
+  // A new crop of the current camera keeps both axes, including top
+  // and underside views. Only choosing a different pose resets the orbit.
+  function refocus(focus) {
+    spin(false)
+    camera({ focus, zoom: 1, x: 0, y: 0 })
+  }
   function zoom(value, frame) {
     const c = current(),
       z = within('zoom', value),
@@ -172,7 +178,7 @@ export function viewport(canvas, session) {
     return display
   }
   show()
-  return { camera, zoom, spin, reset, show, tick }
+  return { camera, zoom, spin, reset, refocus, show, tick }
 }
 
 export function installDrawer() {

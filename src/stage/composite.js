@@ -84,7 +84,8 @@ void main() {
     if (darkTwill > .01 && factors.y > .021) {
       float broad = smoothstep(.092,.63,factors.y);
       float crisp = underfold() * smoothstep(.021,.157,factors.y);
-      fold = darkTwill * (.284*broad + .274*crisp);
+      float suit = smoothstep(.154,.235,actor.b-actor.r);
+      fold = darkTwill * (.284*broad + .274*crisp)*(1.-.54*suit);
     }
     vec3 loss = (factors.x*castShadow + factors.y*ao)*(1.-.56*enamel);
     actor *= 1. - min(vec3(.89),loss + fold);

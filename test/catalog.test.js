@@ -28,7 +28,7 @@ test('a missing view falls back to the primary camera, including the short step'
   assert.equal(entry.yaw, -27)
   assert.equal(entry.pitch, 4)
   assert.equal(pickView(shots.get('Speech'), 'side').pitch, 0)
-  assert.equal(catalog([{ ...sample[0], pitch: 104 }])[0].pitch, 84)
+  assert.equal(catalog([{ ...sample[0], pitch: 104 }])[0].pitch, 90)
   assert.ok(Object.hasOwn(sequences, entry.clip))
 })
 test('film sharing preserves the selected camera and a bounded timeline', () => {

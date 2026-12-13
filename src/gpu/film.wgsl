@@ -107,7 +107,8 @@ fn floorContact(uv: vec2f) -> f32 {
     if darkTwill > .01 && factors.y > .021 {
       let broad = smoothstep(.092,.63,factors.y);
       let sharp = underfold(v.uv)*smoothstep(.021,.157,factors.y);
-      fold = darkTwill*(.284*broad+.274*sharp);
+      let suit = smoothstep(.154,.235,rgb.b-rgb.r);
+      fold = darkTwill*(.284*broad+.274*sharp)*(1.-.54*suit);
     }
     let loss = (factors.x*shadow+factors.y*ambient)*(1.-.56*enamel);
     rgb *= vec3f(1.) - min(vec3f(.89),loss + vec3f(fold));

@@ -113,9 +113,14 @@ function normalLinks(surface) {
   }
   // |sum of oriented areas| / longest incident edge has units of length.
   // Below two micrometres it can be dominated by the f32 world-space ULP.
-  // A tapered fringe sums several narrow side faces and two wind terms.
-  // Use an eight-micrometre aggregate threshold on those swept tips.
-  const limit2 = surface.area === 'fringe' ? 64e-12 : 4e-12
+  // Fine three-sided fibres use the radius fallback in the normal pass.
+  // The denser guide clumps have more sides and can pinch under wind. In
+  // their last, narrow sections a small f32 error can invert the oriented
+  // area. Select support on the same longitudinal strand before that point.
+  const ringSides = t[2] - t[0] - 1
+  const guided = ringSides > 4 && ringSides <= 64 && t[0] + 1 === t[1] && t[5] === t[0] + ringSides
+  const minimum = surface.area === 'fringe' ? (guided ? 48e-6 : 8e-6) : 2e-6
+  const limit2 = minimum * minimum
   const donor = new Int32Array(n)
   let bad = 0
   for (let j = 0; j < n; j++) {

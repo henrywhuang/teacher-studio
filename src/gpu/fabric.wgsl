@@ -89,6 +89,11 @@ fn jersey(dye: vec3f, v: Surface, yoga: bool) -> vec3f {
   } else {
     m += .019*wave(.66*p.x-.32*p.z+.65*sin(.12*p.x));
   }
+  // White interlock scatters between adjacent loops, so high-frequency
+  // contrast is much lower than it is on dyed technical jersey.
+  if !yoga && dye.r > .75 {
+    return dye * vec3f(1.009,1.014,1.027) * (1.+.22*m);
+  }
   return dye * (1.+m);
 }
 

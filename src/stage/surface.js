@@ -194,6 +194,8 @@ vec3 fabric(vec3 pigment, bool yoga) {
     float seam = max(max(valley.x,valley.y),valley.z);
     modulation += (.11 + .04 * sin(p.z + .26 * p.x)) * edge - .32 * seam;
   }
+  if (!yoga && pigment.r > .75)
+    return pigment * vec3(1.009,1.014,1.027) * (1. + .22*modulation);
   return pigment * (1. + modulation);
 }
 
@@ -250,9 +252,11 @@ void main() {
     }
     // Restore room for mobile lighting where the clavicles already
     // carry a broad baked highlight. Preserve the underlying folds.
-    float neck = uSurface == 1 ? sat(vCut.z) : 0.;
+    float stem = uSurface == 1 ? sat(vCut.z) : 0.;
+    float neck = smoothstep(.29,.8,stem);
     float baked = smoothstep(.652,.824,pigment.g);
-    pigment = mix(pigment,vec3(.911,.671,.531),neck*(.08 + .74*baked));
+    float throatTone = smoothstep(.012,.28,stem) * (1.-.34*smoothstep(.54,.94,stem));
+    pigment = mix(pigment,vec3(.933,.697,.554),throatTone*(.02+.90*baked));
     float scatter = uSurface == 2 ? .145 : .088;
     vec3 glow = vec3(.80,.48,.31) * (scatter * rim + .033 * grazing);
     float bright = uSurface == 1 ? .46 : .64;
@@ -266,7 +270,7 @@ void main() {
       float lip = max(.49*vStitch.z,rose * pin(vTexture.x,.54,.134) * pin(vTexture.y,.244,.049));
       float wet = pow(sat(dot(n,halfDir)),69.);
       rgb += vec3(1.,.92,.91) * lip * (.124*wet + .026*sheen);
-      rgb += vec3(.027,.016,.014) * lip;
+      rgb += vec3(.04,.021,.016) * lip;
       rgb += vec3(.0,.008,.016) * (1. - neck);
       rgb += vec3(.026,.039,.044) * sat(-n.z) * (1. - neck);
       // Broad falloff under the cheekbone, attached to the side plane
@@ -275,7 +279,7 @@ void main() {
       float lateral = smoothstep(.025,.059,abs(dot(vPos-uHead,uLeft)));
       float front = dot(vPos-uHead,forward);
       float plane = smoothstep(.035,.078,front)*smoothstep(-.081,-.009,level);
-      rgb += pigment*vec3(.018,.014,.006)*plane;
+      rgb += pigment*vec3(.026,.021,.012)*plane;
       float hollow = 1. - .84*smoothstep(.017,.058,front);
       hollow += .44*(1.-smoothstep(-.035,-.002,front));
       float jaw = lateral*hollow*(1.-smoothstep(-.047,.006,level))*smoothstep(-.13,-.105,level);
@@ -284,7 +288,7 @@ void main() {
     if (uSurface == 1 || uSurface == 2) {
       float earLight = sign(dot(vPos-uHead,uLeft))*dot(uKey,uLeft);
       float shade = .287 - .222*smoothstep(.43,.82,earLight);
-      float canopy = uGroom*vStitch.x*(uSurface == 1 ? .118 : shade);
+      float canopy = uGroom*vStitch.x*(uSurface == 1 ? .092 : shade);
       rgb *= 1. - vec3(1.,.868,.717)*canopy;
       // As the head turns away, the frontal bank becomes a soft bounce
       // on the jawline. The nape stays sheltered beneath the tied hair.
@@ -295,15 +299,20 @@ void main() {
       float edge = smoothstep(.16,.85,abs(dot(n,uRight)));
       float rimLight = uSurface == 2 ? .066 : opening*(.072+.101*edge);
       float shelter = (1.-opening) * (1.-smoothstep(-.064,-.019,depth));
-      rgb *= 1. - uGroom*backlight*shelter*vec3(.145,.135,.116);
+      rgb *= 1. - uGroom*backlight*shelter*vec3(.157,.146,.124);
       // Match the head-relative lighting used by the WebGPU renderer.
       float nape = (1.-smoothstep(-.035,.046,depth))*uGroom;
       float lateralNeck = smoothstep(.012,.042,side)*(1.-smoothstep(.03,.077,depth));
       float jawShade = uGroom*neck*lateralNeck;
-      rgb *= 1. - vec3(.036,.033,.027)*jawShade;
+      rgb *= 1. - vec3(.045,.036,.029)*jawShade;
       float falloff = neck*(.06+.68*nape)*(.43+.57*backlight);
       rgb *= 1. - vec3(.107,.103,.080)*falloff;
       float level = dot(vPos-uHead,uCrown);
+      float occipital = 1.-smoothstep(-.021,.084,depth);
+      float drape = smoothstep(-.086,-.018,level);
+      float cover = mix(.009,.036,occipital)*(1.-.37*drape);
+      rgb *= 1. - vec3(.82,.46,.14)*neck*cover;
+      if (uSurface == 2) rgb *= vec3(.985,.983,.985);
       float throat = max(neck,1.-smoothstep(-.114,-.064,level));
       rgb += vec3(.97,1.,1.04)*rimLight*backlight*(.57-.65*throat+.18*throat*throat);
       float softbox = smoothstep(.01,.86,-dot(forward,uKey));
@@ -331,7 +340,8 @@ void main() {
     rgb = lit + vec3(.098,.089,.087) * rim;
     rgb += vec3(.041,.039,.04) * grazing + vec3(.005,.008,.011);
     float side = 1.-abs(dot(forward,uView));
-    rgb *= 1. - vec3(.095,.092,.081)*backlight - vec3(.076,.072,.062)*side;
+    rgb *= 1. - vec3(.12,.117,.101)*backlight - vec3(.094,.088,.071)*side;
+    rgb += vec3(.004,.005,.007)*(1.-side)*(1.-backlight);
   } else if (uSurface == 13 || uSurface == 14) {
     vec3 dye;
     if (uPattern == 6) dye = suiting(pigment);
@@ -343,6 +353,12 @@ void main() {
     vec3 edge = vec3(.056,.060,.064) * rim + vec3(.025,.027,.031) * grazing;
     float lining = uPattern == 1 || uPattern == 2 || uPattern == 4 ? vCut.y : 0.;
     rgb += (edge + .021*sheen) * (1. - .75*lining);
+    if (uSurface == 14 && (uPattern == 1 || uPattern == 3)) {
+      vec3 radial = vThread - vec3(113.55,1601.39,-127.9);
+      float light = 1. / (1.+dot(radial,radial)/182.);
+      rgb += vec3(.08,.52,.33)*light*light;
+      rgb *= vec3(.955,1.01,1.015);
+    }
     if (uSurface == 13 || (uPattern >= 5 && pigment.r < .32)) {
       vec3 absorption = vec3(4.2,7.6,11.);
       if (uPattern == 5) absorption += vec3(1.4,.9,0.);
@@ -362,17 +378,24 @@ void main() {
     if (pigment.g < .53) rgb = mix(pigment*(.51 + .29*ambient),rgb,.19);
   } else if (uSurface == 19) {
     if (pigment.g < .92) {
-      rgb = mix(brushedMetal(n,pigment,ndv),pigment,.4);
+      rgb = mix(brushedMetal(n,pigment,ndv),pigment,.53)+vec3(.001,.068,.062);
     } else {
       float radius = length(vThread.xy);
-      vec3 opal = mix(vec3(.922,.98,1.),vec3(.47,.822,.852),smoothstep(.22,.75,radius));
-      opal = mix(opal,vec3(.245,.643,.668),smoothstep(.7,1.,radius));
-      rgb = opal * (.85 + .15*ambient) + .34*sheen + .15*grazing;
+      float edge = smoothstep(.10,1.21,radius);
+      vec3 opal = mix(vec3(.919,1.036,1.043),vec3(.334,.793,.803),edge);
+      rgb = opal * (.984+.016*ambient) + .16*sheen + .086*grazing;
     }
   } else {
     rgb = pigment * ambient + .025 * grazing + .065 * sheen;
   }
   rgb *= .79 + .21 * smoothstep(.0005,.034,vPos.z);
+  float rear = smoothstep(-.48,.91,n.y);
+  if (uSurface == 3 || uSurface == 4)
+    rgb *= vec3(.945,.965,.976)-vec3(.156,.146,.14)*rear;
+  if (uSurface == 14 && uPattern == 6)
+    rgb *= vec3(.882,.909,.906)-vec3(.041,.039,.039)*rear;
+  if (uSurface == 14 && uPattern >= 1 && uPattern <= 4)
+    rgb *= vec3(.972,.997,.985)-vec3(.178,.126,.133)*rear;
   float alpha = 1.;
   #ifdef FINE_FIBRE
     alpha = clamp(vCoverage,0.,1.);
@@ -436,7 +459,7 @@ function configureSkin(geometry) {
   const p = geometry.attributes.position.array
   for (let i = 0, j = 0; i < map.count; ++i, j += 3) {
     // The first two components are the original moving eyelid masks.
-    const dz = Math.min(1, Math.max(0, (1.427 - p[j + 2]) / 0.035))
+    const dz = Math.min(1, Math.max(0, (1.463 - p[j + 2]) / 0.1))
     masks.array[j + 2] = dz * dz * (3 - 2 * dz)
     if (!map.array[i]) continue
     const a = Math.min(1, Math.max(0, (Math.abs(p[j]) - 0.016) / 0.03))

@@ -53,7 +53,7 @@ export function catalog(data, kind = 'film') {
         caption: Object.hasOwn(groups, key) ? groups[key] : title,
         clip: Object.hasOwn(groups, key) ? (key === 'WarriorShort' ? 'Warrior' : key) : null,
         yaw: Number.isFinite(row.yaw) ? Math.max(-180, Math.min(180, row.yaw)) : yaw,
-        pitch: Number.isFinite(row.pitch) ? Math.max(-84, Math.min(84, row.pitch)) : 0,
+        pitch: Number.isFinite(row.pitch) ? Math.max(-90, Math.min(90, row.pitch)) : 0,
       },
     ]
   })

@@ -75,9 +75,13 @@ fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
     pigment += v.closure*closure;
     pigment = sqrt(mix(pigment*pigment,v.thread*v.thread,sat(v.stitch.y*roundLip)));
   }
-  let neck = select(0.,sat(v.cut.z),paint.kind == 1u);
+  let stem = select(0.,sat(v.cut.z),paint.kind == 1u);
+  let neck = smoothstep(.29,.8,stem);
   let baked = smoothstep(.652,.824,pigment.g);
-  pigment = mix(pigment,vec3f(.911,.671,.531),neck*(.08+.74*baked));
+  // The warm local pigment is sampled in bind space. Remove its
+  // baked neck bounce before evaluating current direct illumination.
+  let throatTone = smoothstep(.012,.28,stem) * (1.-.34*smoothstep(.54,.94,stem));
+  pigment = mix(pigment,vec3f(.933,.697,.554),throatTone*(.02+.90*baked));
   let scatter = select(.088,.145,paint.kind == 2u);
   let glow = vec3f(.8,.48,.31)*(scatter*rim+.033*grazing);
   let bright = select(.64,.46,paint.kind == 1u);
@@ -88,12 +92,12 @@ fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
     let rose = smoothstep(.3,.39,1.-pigment.g/max(.1,pigment.r));
     let lip = max(.49*v.stitch.z,rose*bell(v.chart.x,.54,.134)*bell(v.chart.y,.244,.049));
     rgb += vec3f(1.,.92,.91)*lip*(.124*pow(specular,69.)+.026*sheen);
-    rgb += vec3f(.027,.016,.014)*lip;
+    rgb += vec3f(.04,.021,.016)*lip;
     rgb += vec3f(.0,.008,.016)*(1.-neck);
     rgb += vec3f(.026,.039,.044)*sat(-n.z)*(1.-neck);
     // Restore the broad frontal fill without lifting shadows below the jaw.
     let plane = smoothstep(.035,.078,depth)*smoothstep(-.081,-.009,level);
-    rgb += pigment*vec3f(.018,.014,.006)*plane;
+    rgb += pigment*vec3f(.026,.021,.012)*plane;
     let lateral = smoothstep(.025,.059,abs(x));
     let hollow = 1.-.84*smoothstep(.017,.058,depth)+.44*(1.-smoothstep(-.035,-.002,depth));
     let jaw = lateral*hollow*(1.-smoothstep(-.047,.006,level))*smoothstep(-.13,-.105,level);
@@ -102,7 +106,7 @@ fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
   if paint.kind <= 2u {
     let earLight = sign(x)*dot(scene.key.xyz,scene.left.xyz);
     let shade = .287 - .222*smoothstep(.43,.82,earLight);
-    let canopy = scene.action.w*v.stitch.x*select(shade,.118,paint.kind == 1u);
+    let canopy = scene.action.w*v.stitch.x*select(shade,.092,paint.kind == 1u);
     rgb *= vec3f(1.) - vec3f(1.,.868,.717)*canopy;
     let cheek = max(smoothstep(.021,.058,abs(x)),smoothstep(-.005,.049,depth));
     let opening = smoothstep(-.071,-.011,depth)*cheek;
@@ -115,9 +119,16 @@ fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
     let nape = (1.-smoothstep(-.035,.046,depth))*scene.action.w;
     let lateralNeck = smoothstep(.012,.042,abs(x))*(1.-smoothstep(.03,.077,depth));
     let jawShade = scene.action.w*neck*lateralNeck;
-    rgb *= vec3f(1.) - vec3f(.036,.033,.027)*jawShade;
+    rgb *= vec3f(1.) - vec3f(.045,.036,.029)*jawShade;
     let falloff = neck*(.06+.68*nape)*(.43+.57*backlight);
     rgb *= vec3f(1.) - vec3f(.107,.103,.080)*falloff;
+    // Soft occlusion in the ear bowl and beneath the moving mandible.
+    // Its axis follows the neck, independent of the orbit camera.
+    let occipital = 1.-smoothstep(-.021,.084,depth);
+    let drape = smoothstep(-.086,-.018,level);
+    let cover = mix(.009,.036,occipital)*(1.-.37*drape);
+    rgb *= vec3f(1.) - vec3f(.82,.46,.14)*neck*cover;
+    if paint.kind == 2u { rgb *= vec3f(.985,.983,.985); }
     let throat = max(neck,1.-smoothstep(-.114,-.064,level));
     rgb += vec3f(.97,1.,1.04)*bounce*backlight*(.57-.65*throat+.18*throat*throat);
     let softbox = smoothstep(.01,.86,-dot(forward,scene.key.xyz));
@@ -168,13 +179,22 @@ fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
       // A broad key already lights the dark fibres. Avoid double-counting
       // their rim when the ponytail is between the light and the viewer.
       let side = 1.-abs(dot(forward,view));
-      rgb *= vec3f(1.) - vec3f(.095,.092,.081)*backlight - vec3f(.076,.072,.062)*side;
+      rgb *= vec3f(1.) - vec3f(.12,.117,.101)*backlight - vec3f(.094,.088,.071)*side;
+      rgb += vec3f(.004,.005,.007)*(1.-side)*(1.-backlight);
     }
     case 13u,14u: {
       let nap = select(1.,sqrt(clamp(1.+.39*n.z,.62,1.42)),paint.kind == 13u);
       let edge = vec3f(.056,.060,.064)*rim + vec3f(.025,.027,.031)*grazing;
       let inner = paint.pattern == 1u || paint.pattern == 2u || paint.pattern == 4u;
       rgb = garment(dye,n,v)*nap*ambient + (edge + vec3f(.021*sheen))*(1.-.75*select(0.,v.cut.y,inner));
+      if paint.kind == 14u && (paint.pattern == 1u || paint.pattern == 3u) {
+        // Light reflected by the opal onto the adjacent weave. Both the
+        // centre and the 9 mm outer seat live in tailoring coordinates.
+        let radial = v.thread - vec3f(113.55,1601.39,-127.9);
+        let light = 1. / (1.+dot(radial,radial)/182.);
+        rgb += vec3f(.08,.52,.33)*light*light;
+        rgb *= vec3f(.955,1.01,1.015);
+      }
       if paint.kind == 13u || (paint.pattern >= 5u && dye.r < .32) {
         rgb = max(.62*rgb, rgb + darkYarn(n,facing,paint.pattern));
         if paint.kind == 13u { rgb += vec3f(.021,.022,.028)*key*smoothstep(-.35,.73,-n.y); }
@@ -190,17 +210,31 @@ fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
     }
     case 19u: {
       if dye.g < .92 {
-        rgb = mix(steel(n,dye,facing),dye,.4);
+        rgb = mix(steel(n,dye,facing),dye,.53)+vec3f(.001,.068,.062);
       } else {
         let r = length(v.thread.xy);
-        var opal = mix(vec3f(.922,.98,1.),vec3f(.47,.822,.852),smoothstep(.22,.75,r));
-        opal = mix(opal,vec3f(.245,.643,.668),smoothstep(.7,1.,r));
-        rgb = opal*(.85+.15*ambient) + vec3f(.34*sheen+.15*grazing);
+        // The curved glass face has a luminous core and a turquoise
+        // perimeter. Integrate its emission separately from room reflections.
+        let edge = smoothstep(.10,1.21,r);
+        let opal = mix(vec3f(.919,1.036,1.043),vec3f(.334,.793,.803),edge);
+        rgb = opal*(.984+.016*ambient) + vec3f(.16*sheen+.086*grazing);
+
       }
     }
     default: { rgb = dye*ambient + vec3f(.025*grazing+.065*sheen); }
   }
   rgb *= .79 + .21*smoothstep(.0005,.034,v.point.z);
+  // Lower fill on surfaces facing away from the front light bank.
+  let rear = smoothstep(-.48,.91,n.y);
+  if paint.kind == 3u || paint.kind == 4u {
+    rgb *= vec3f(.945,.965,.976)-vec3f(.156,.146,.14)*rear;
+  }
+  if paint.kind == 14u && paint.pattern == 6u {
+    rgb *= vec3f(.882,.909,.906)-vec3f(.041,.039,.039)*rear;
+  }
+  if paint.kind == 14u && paint.pattern >= 1u && paint.pattern <= 4u {
+    rgb *= vec3f(.972,.997,.985)-vec3f(.178,.126,.133)*rear;
+  }
   let alpha = sat(v.coverage);
   return vec4f(clamp(rgb,vec3f(0.),vec3f(1.))*alpha,alpha);
 }

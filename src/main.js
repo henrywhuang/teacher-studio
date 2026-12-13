@@ -128,11 +128,8 @@ function openTab(tab, frame = true) {
   }
   if (frame) {
     const c = state.camera
-    if (tab === 'face' && c.focus !== 'head') {
-      scene.spin(false)
-      scene.camera({ focus: 'head', zoom: 1, x: 0, y: 0 })
-    }
-    else if (tab === 'clothes' && c.focus !== 'body') scene.reset('body', Math.abs(c.yaw) > 90 ? 0 : c.yaw)
+    if (tab === 'face' && c.focus !== 'head') scene.refocus('head')
+    else if (tab === 'clothes' && c.focus !== 'body') scene.refocus('body')
     else if (tab === 'hair') scene.reset('bust', Math.abs(c.yaw) < 40 ? 135 : c.yaw)
     else if (tab === 'motion' && ['hand.L', 'hand.R', 'feet'].includes(c.focus)) scene.reset('body')
     else if (tab === 'hands' && c.focus !== 'body' && !c.focus.startsWith('hand.')) scene.reset('body')
@@ -635,7 +632,7 @@ aside.addEventListener('input', (e) => {
 })
 id('lens').onclick = (e) => {
   const name = e.target.closest('[data-focus]')?.dataset.focus
-  if (name) scene.reset(name, state.camera.yaw)
+  if (name) scene.refocus(name)
 }
 aside.addEventListener('click', (e) => {
   const btn = e.target.closest('button')
@@ -646,7 +643,7 @@ aside.addEventListener('click', (e) => {
   if (d.clip) return perform(d.clip)
   if (d.pose) return choosePose(d.pose)
   if (d.focus) {
-    scene.reset(d.focus, state.camera.yaw)
+    scene.refocus(d.focus)
     return
   }
   if (d.portraitView !== undefined) {
@@ -667,15 +664,15 @@ aside.addEventListener('click', (e) => {
   else if (d.top) {
     o.suit = ''
     o.top = d.top
-    if (!['body', 'bust'].includes(state.camera.focus)) scene.reset('bust', state.camera.yaw)
+    if (!['body', 'bust'].includes(state.camera.focus)) scene.refocus('bust')
   } else if (d.pants) {
     o.suit = ''
     o.pants = d.pants
-    scene.reset('body', state.camera.yaw)
+    scene.refocus('body')
   } else if (d.suit) {
     o.suit = d.suit
     o.watch = false
-    scene.reset('body', state.camera.yaw)
+    scene.refocus('body')
   } else if (d.switch) {
     const group = d.switch === 'autoBlink' ? a : d.switch === 'keepOutfit' ? state : o
     group[d.switch] = !group[d.switch]
@@ -703,7 +700,7 @@ aside.addEventListener('click', (e) => {
   } else if (d.action === 'dress') {
     state.keepOutfit = false
     wardrobe(rituals.includes(a.pose))
-    scene.reset('body', state.camera.yaw)
+    scene.refocus('body')
   } else if (d.action === 'clearMouth') {
     clear([...oral, ...corners])
     a.viseme = null

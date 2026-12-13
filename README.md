@@ -21,7 +21,7 @@
 
 ## 人物鏡位
 
-選好瑜伽動作再切到「表情」。每式都有三個推薦機位，切換時沿用同一個立體角色與表情。按住拖曳可繼續繞行，點擊舞台後用方向鍵每次轉 5°，按住 Shift 每次轉 15°。可直接打開[山式側面](https://henrywhuang.github.io/teacher-studio/?quality=detail#p=Mountain&lens=head&az=-93.6214&el=1.9268&set=yoga&w=0&Wind=0)或[星式斜前](https://henrywhuang.github.io/teacher-studio/?quality=detail#p=Star&lens=head&az=-32.5&el=2.5&set=yoga&w=0&Wind=0)。
+選好瑜伽動作再切到「表情」。每式都有三個推薦機位，切換時沿用同一個立體角色與表情。按住拖曳可繼續繞行，點擊舞台後用方向鍵每次轉 5°，按住 Shift 每次轉 15°。俯仰可達正上及正下方。切換景別或換裝會保留原本的方位和俯仰。可直接打開[山式側面](https://henrywhuang.github.io/teacher-studio/?quality=detail#p=Mountain&lens=head&az=-93.6214&el=1.9268&set=yoga&w=0&Wind=0)或[星式斜前](https://henrywhuang.github.io/teacher-studio/?quality=detail#p=Star&lens=head&az=-32.5&el=2.5&set=yoga&w=0&Wind=0)。
 
 「眉眼細節」與「口型細節」顯示目前動作的表情數值。拖曳可手動微調。眼瞼展開會繞過已閉合的眼睛，睫毛跟著瞼緣移動。使用「跟隨動作」可取消覆寫。
 

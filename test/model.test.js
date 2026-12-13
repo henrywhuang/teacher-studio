@@ -65,7 +65,7 @@ test('unsupported URL controls and out-of-range values are handled safely', () =
     '#z=999&el=-901&az=Infinity&go=1&rate=0&v=unknown&Jaw=NaN&Seal=-1&l=__proto__&top=constructor&c=../../demo&lens=<img>&x=0.02',
   )
   assert.equal(out.camera.zoom, 2.8)
-  assert.equal(out.camera.pitch, -84)
+  assert.equal(out.camera.pitch, -90)
   assert.equal(out.camera.yaw, 0)
   assert.equal(out.actor.face.Seal, 0)
   assert.equal(out.actor.face.Jaw, undefined)

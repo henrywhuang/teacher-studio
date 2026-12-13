@@ -252,7 +252,7 @@ function normals(geo) {
   geo.attributes.position.needsUpdate = true
   geo.attributes.normal.needsUpdate = true
 }
-function poseSurface(item, M, wind, phase, fan, actor, solver, upload) {
+function poseSurface(item, M, wind, phase, fan, actor, solver, upload, torso) {
   const geo = item.s.mesh.geometry,
     p = item.working
   const support = item.s.support
@@ -266,6 +266,9 @@ function poseSurface(item, M, wind, phase, fan, actor, solver, upload) {
   const a = (wind.Heading * Math.PI) / 180,
     c = Math.cos(a),
     s = Math.sin(a)
+  // Posterior direction of the current thorax, including deep forward
+  // bends. Only the inward component compresses against the back.
+  const nx = M[torso + 1], ny = M[torso + 5], nz = M[torso + 9]
   const l = wind.Wind * (fringe ? 0.018 : 0.089),
     omega = phase * wind.Tempo * 2.4
   let x0 = Infinity,
@@ -295,9 +298,32 @@ function poseSurface(item, M, wind, phase, fan, actor, solver, upload) {
           l *
           bend
         const lift = (1 - (tail ? wind.Drape : wind.LockGuide)) * bend
-        u += wave * c + M[b] * (tail ? x * ((wind.Fan - fan) * 0.66) * t : Math.sign(x) * lift * 0.009)
-        v += wave * s + lift * (tail ? 0.047 : -0.018)
-        w += wave * wave * (tail ? 1.25 : 3.1) + lift * (tail ? 0.026 : 0.006)
+        if (tail) {
+          const fanOut = x * ((wind.Fan - fan) * 0.66) * t
+          const du = wave * c + M[b] * fanOut + nx * lift * 0.047
+          const dv = wave * s + M[b + 4] * fanOut + ny * lift * 0.047
+          const dw = wave * wave * 1.25 + M[b + 8] * fanOut + nz * lift * 0.047 + lift * 0.026
+          const inward = Math.max(0, -(nx * du + ny * dv + nz * dw))
+          // Measure free travel in the same local coordinate frame as
+          // the jacket. Its deepest upper-back sample is about 111 mm behind
+          // the thorax; leave 5 mm for surface curvature and interpolation.
+          const rear = (u - M[torso + 3]) * nx + (v - M[torso + 7]) * ny + (w - M[torso + 11]) * nz
+          const travel = Math.max(0, rear - 0.116)
+          const ratio = inward / (0.0003 + 0.0018 * bend + travel)
+          // A lock travelling along a raised seam must clear its curved
+          // edge. This extra offset fades both at rest and in free air.
+          const close = clamp((0.130 - rear) / 0.036, 0, 1)
+          const sweep = du * du + dv * dv + dw * dw
+          const glide = 0.008 * close * close * sweep / (sweep + 0.000625)
+          const release = glide + inward - inward / Math.sqrt(1 + ratio * ratio)
+          u += du + nx * release
+          v += dv + ny * release
+          w += dw + nz * release
+        } else {
+          u += wave * c + M[b] * Math.sign(x) * lift * 0.009
+          v += wave * s - lift * 0.018
+          w += wave * wave * 3.1 + lift * 0.006
+        }
       }
     }
     const dest = q * 3
@@ -334,6 +360,8 @@ export async function createActor(options = {}, onSurface = () => {}) {
     M = new Float32Array(n * 12)
   const solver = options.deformer
   const arms = armChains(meta.bones)
+  const thorax = meta.bones.indexOf('Thorax')
+  if (thorax < 0) throw Error('角色缺少胸椎關節。')
   const surfaces = [],
     items = [],
     group = new Group(),
@@ -511,7 +539,7 @@ export async function createActor(options = {}, onSurface = () => {}) {
       if (motion) for (const g of groups) tracks[g] = seek(a['@' + g], f)
       if (speech) tracks.voice = seek(a.voice, f)
       const fan = ac.pose === 'Portrait' ? 1 : ac.pose === 'Back' ? 0 : 0.75
-      if (solver) solver.begin(M, ac.wind, windTime, fan)
+      if (solver) solver.begin(M, ac.wind, windTime, fan, thorax)
       for (const x of items) {
         const s = x.s
         if (!s.mesh.visible) continue
@@ -544,7 +572,7 @@ export async function createActor(options = {}, onSurface = () => {}) {
               addPacked(p, a.face.blocks, key + '.' + s.id, q / a.face.meta.units)
             }
         }
-        poseSurface(x, M, ac.wind, windTime, fan, ac, solver, !!localChanged)
+        poseSurface(x, M, ac.wind, windTime, fan, ac, solver, !!localChanged, thorax * 12)
       }
       dirty = rebuild = false
       lastFrame = f

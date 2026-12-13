@@ -8,6 +8,30 @@ import { bodyFrame, ease } from './frame.js'
 const kneeZ = 0.48872,
   hipZ = 0.8938
 
+// The inside layer shares the belt's rigid pelvis frame below the waist.
+// Blend that constraint out above the belt, before the ribs and the armhole.
+// The last ring otherwise rises with the loaded thigh and escapes the band.
+function tuckedEdge(base, bone, frame) {
+  const rows = []
+  for (let i = 0; i < bone.length; i++) {
+    if (bone[i] > 3) continue
+    const pin = ease((1.115 - base[i * 3 + 2]) / 0.078)
+    if (pin) rows.push(i * 3, pin)
+  }
+  const data = new Float32Array(rows)
+  const b = frame.pelvis
+  return (p, m) => {
+    for (let j = 0; j < data.length; j += 2) {
+      const k = data[j], pin = data[j + 1]
+      const x = base[k], y = base[k + 1], z = base[k + 2]
+      for (let c = 0, a = b; c < 3; c++, a += 4) {
+        const waist = x * m[a] + y * m[a + 1] + z * m[a + 2] + m[a + 3]
+        p[k + c] += (waist - p[k + c]) * pin
+      }
+    }
+  }
+}
+
 // Grade the lower bodice in pattern coordinates, keeping the original thread
 // lines. Selecting by bone excludes the wrist when it passes waist height.
 function hem(base, bone, uv, frame) {
@@ -21,7 +45,7 @@ function hem(base, bone, uv, frame) {
     const gather = ease((h - 711) / 119)
     const fall = ease((h - 841) / 91)
     const shape = gather * (0.026 - 0.01 * fall)
-    const roll = ease((h - 921) / 13)
+    const roll = ease((h - 887) / 48)
     const depth = base[3 * i + 1]
     const rear = ease((h - 876) / 60) * ease((depth - 0.042) / 0.06)
     rows.push([3 * i, side, shape, fall, roll, depth, h, rear])
@@ -35,7 +59,7 @@ function hem(base, bone, uv, frame) {
     for (const [k, side, shape, fall, roll, depth, h, rear] of rows) {
       const weight = r + (l - r) * ease(0.5 + side * 0.72)
       const gain = wide * 0.35 + weight * 0.65
-      const dx = side * (-shape - 0.0015 * fall - 0.005 * roll) * gain
+      const dx = side * (-shape - 0.003 * fall - 0.015 * roll) * gain
       let dy = -depth * (depth > 0 ? 0.112 : 0.04) * gain * fall
       let dz = -fall * (0.011 + 0.016 * side * side) * gain
       if (h > 810) {
@@ -71,6 +95,7 @@ function hem(base, bone, uv, frame) {
           delta < -0.006 ? 0 : delta > 0.006 ? delta : ((delta + 0.006) * (delta + 0.006)) / 0.024
         const flexion = ease((x - 0.016) / 0.067) * ease((0.185 - x) / 0.057) * ease((-0.034 - y) / 0.042)
         dz += ease((x - 0.095) / 0.037) * ease(leg.load * 2) * contact
+        dz -= (grey ? 0.01 : 0.013) * ease((x - 0.086) / 0.056) * ease((h - 886) / 48) * leg.load
         dz += leg.forward * flexion * ease((h - 858) / 73) * (grey ? 0.016 : 0.012)
       }
       p[k] += m[B] * dx + m[B + 1] * dy + m[B + 2] * dz
@@ -326,7 +351,11 @@ export function fitGarment(surface, base, bone, meta, source) {
   const support = seatSupport(surface, base, bone, frame)
   if (upper && !support) return null
   if (!trousers) {
-    const edge = pullover ? hem(base, bone, source.blocks[surface.id + '.uv'], frame) : null
+    const edge = pullover
+      ? hem(base, bone, source.blocks[surface.id + '.uv'], frame)
+      : surface.wardrobe === 'ivory'
+        ? tuckedEdge(base, bone, frame)
+        : null
     return (p, m, ac) => {
       frame.update(m)
       edge?.(p, m, ac)

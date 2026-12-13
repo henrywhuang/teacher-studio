@@ -150,7 +150,7 @@ export async function createDeformer(device, { source } = {}) {
 
   // begin can be called twice before the first render (initial load + RAF).
   // Pending surfaces survive that transition and use the most recent palette.
-  function begin(M, wind, phase, fan) {
+  function begin(M, wind, phase, fan, thorax = 0) {
     if (M.length % 12 || !M.length || M.length > JOINTS * 12) throw Error('關節矩陣長度錯誤。')
     let changed = jointCount * 12 !== M.length
     if (!changed)
@@ -174,7 +174,9 @@ export async function createDeformer(device, { source } = {}) {
     breeze[4] = (wind.Fan - fan) * 0.66
     breeze[5] = 1 - wind.Drape
     breeze[6] = 1 - wind.LockGuide
-    for (let i = 0; i < 7; i++)
+    if (!Number.isInteger(thorax) || thorax < 0 || thorax >= jointCount) throw Error('胸椎索引錯誤。')
+    breeze[7] = 3 * thorax
+    for (let i = 0; i < 8; i++)
       if (pose[i] !== breeze[i]) {
         pose.set(breeze)
         windVersion++

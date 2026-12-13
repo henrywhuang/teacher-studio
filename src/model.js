@@ -169,7 +169,7 @@ const allowed = {
 }
 export const limits = {
   yaw: [-360, 360],
-  pitch: [-84, 84],
+  pitch: [-90, 90],
   zoom: [0.55, 2.8],
   x: [-0.48, 0.48],
   y: [-0.48, 0.48],
