@@ -1,0 +1,71 @@
+# Teacher Studio
+
+[進入互動舞台](https://henrywhuang.github.io/teacher-studio/)　·　[直接看發音短片](https://henrywhuang.github.io/teacher-studio/#film=Speech-main)　·　[下載 GLB 與查看控制說明](public/films/models/README.md)
+
+可直接在瀏覽器操作的 3D 老師。拖曳舞台可以轉動鏡頭，點選動作即可播放。挑選穿搭、手勢和表情後，按「分享」即可把同一段演出交給朋友繼續編排。
+
+[女神式 · 瑜伽服](https://henrywhuang.github.io/teacher-studio/?quality=detail#p=Goddess&lens=body&set=yoga&w=0)　·　[女神式 · 分體穿搭](https://henrywhuang.github.io/teacher-studio/?quality=detail#p=Goddess&top=knit&pants=navy&lens=body)　·　[側面發音](https://henrywhuang.github.io/teacher-studio/?quality=detail#c=Speech&az=90&lens=head&go=1)
+
+## 逛逛舞台
+
+| 功能 | 玩法 |
+| --- | --- |
+| 動作 | 播放發音示範、展臂起身、移重回望和站立伸展。戰士二式可切換寬步或縮步。可以暫停、拖曳進度、變速、循環或連播。 |
+| 姿勢 | 有山式、樹式、戰士二式、三角式、星式、女神式、椅子式、戰士三式和側彎式，另有站姿與肖像。姿勢是靜態造型，播放列會顯示可接續的片段。 |
+| 穿搭 | 三款上衣和兩款長褲可自由搭配，另外有瑜伽服、體態服與手錶。自行換裝後會保留穿搭，也能切回依動作自動換裝。 |
+| 表情 | 有十種嘴型與表情預設。可以調整下顎、唇形、嘴角、舌尖、視線、雙眉及眼瞼，或讓口型跟著無聲示範變化。 |
+| 手勢 | 可同步調整雙手，也能分別選擇左右手。左右皆以角色自身為準。 |
+| 髮絲 | 觀察正面、側面與背面，試著改變風向、風力、陣風頻率和馬尾展開幅度。 |
+
+拖曳旋轉，滑輪或雙指縮放。按住 Shift 拖曳、滑鼠右鍵拖曳或用雙指平移。雙擊舞台可回正鏡頭。聚焦舞台後可用方向鍵、加減鍵、數字 0 和空白鍵操作。手機上可上下拖曳設定區頂端的短橫條，或進入專注模式。
+
+## 觀賞短片
+
+影片可用時，頁首和舞台載入畫面會顯示短片入口。短片使用裝置原生播放器，切換同一動作的機位時保留時間進度。按「用 3D 演出」可以在同一段進度回到互動角色。關閉短片則會回到原有的舞台設定。短片連結會保留機位與時間點。影片和發音示範均為無聲。
+
+從短片連結進入時，播放器會先載入影片。按「用 3D 演出」才會下載互動角色。全站使用站內資源，無需登入或後端服務。
+
+## 畫質和效能
+
+預設會透過 Canvas 的 WebGPU 介面繪製。骨架蒙皮、法線重建與髮絲半徑在 GPU 計算，口型、衣物鬆量及交互操作由 CPU 配合。陰影、細髮、衣料和皮膚分開著色。片段依照播放和穿搭選項載入，純風場更新沿用已上傳的髮束座標。
+
+轉動鏡頭或播放時，舞台會按負載調整內部解析度。右上角「精細」可優先保留髮絲、睫毛及衣料細節，較高的工作解析度會增加顯示記憶體需求。裝置不提供 WebGPU 或連線中斷時，舞台會嘗試使用 WebGL 2。操作說明內可看到目前的繪圖介面。
+
+動畫資料需要瀏覽器支援 DecompressionStream。建議使用最新版瀏覽器，以 HTTPS 或 localhost 開啟。
+
+## 下載動畫模型
+
+「下載模型」提供五段獨立的 glTF 2.0 二進位模型。每個檔案有骨架、蒙皮、動作與內嵌材質，可直接匯入 Blender。說話檔中的 Face 另有九個具名口型可供重新編排。詳見[動畫與口型操作](public/films/models/README.md)。
+
+舞台會載入目前穿搭和動作對應的網格與骨骼資料。短片使用 Blender Cycles 逐格算圖。下載的模型保留各段原有穿搭，不會帶出舞台上臨時調整的造型或表情。不同播放器的燈光、材質和毛髮邊緣會有差異。
+
+## 本機開發
+
+使用 Node.js 22.12 以上版本和 npm。在專案根目錄執行以下指令。
+
+```sh
+npm ci
+npm run dev
+```
+
+檢查角色資料、分享連結、短片索引並建立靜態網站。
+
+```sh
+npm test
+npm run build
+npm run preview
+```
+
+發布時將 `dist/` 的內容部署到靜態網站或 GitHub Pages。建置使用相對路徑，同時支援網站根目錄與專案子路徑。伺服器應支援 MP4 的 HTTP Range 請求。請透過 HTTP 或 HTTPS 開啟網站。
+
+## 工程結構
+
+- `public/assets/` 保存角色表面、骨架、服裝、姿勢、逐格動作與表情資料。互動演出由瀏覽器計算 3D 幾何並繪製。
+- `src/actor.js` 與 `src/pack.js` 負責按需載入資料、套用骨架與變形。`src/deform/` 負責 WebGPU 變形，`src/gpu/` 實作原生渲染管線，`src/fit/` 處理服裝貼合，`src/stage/` 提供鏡頭及 WebGL 2 支援。
+- `src/model.js` 定義控制範圍和可分享的演出狀態。`src/panels.js` 與 `src/camera.js` 處理表演控制、視角和觸控。
+- `src/cinema.js` 與 `src/catalog.js` 處理短片播放、同動作切鏡和模型下載。
+- `public/films/index.json` 為影片索引陣列。每筆包含 `id`、`title`、`src`、動作 `group` 和機位 `angle`。可加 `yaw` 指定進入 3D 時的水平角度。支援的動作組為 `Speech`、`Goddess`、`Warrior`、`WarriorShort`、`Chair`。
+- `public/films/models.json` 為模型下載索引陣列。每筆包含 `id`、`title` 和 `src`。兩種索引的路徑均相對於 `public/films/`。空陣列會隱藏對應入口。
+- `test/` 使用 Node 原生測試，驗證姿勢與動作資料長度、臉部通道、穿搭、分享狀態和媒體路徑。
+
+本專案使用 [Three.js](public/licenses/three.txt) 作為圖形引擎。

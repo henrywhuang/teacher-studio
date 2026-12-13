@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#fafaf7" />
+    <meta
+      name="description"
+      content="自由轉動鏡頭，為 3D 老師換裝、挑選動作、微調眼神和口型，分享你的角色演出。"
+    />
+    <title>Teacher Studio · 老師的 3D 舞台</title>
+    <link rel="icon" type="image/svg+xml" href="./mark.svg" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <header class="site-head">
+      <h1>
+        <img src="./mark.svg" alt="" width="35" height="35" /><span>Teacher Studio</span
+        ><small>老師的 3D 舞台</small>
+      </h1>
+      <nav aria-label="舞台工具">
+        <button id="cinema" title="觀賞短片" aria-label="觀賞短片" hidden>
+          <i data-icon="film"></i><span>觀賞短片</span>
+        </button>
+        <button id="models" title="下載模型" aria-label="下載模型" hidden>
+          <i data-icon="download"></i><span>模型</span>
+        </button>
+        <button id="guide" title="操作說明" aria-label="操作說明" data-icon="help"></button>
+        <button id="undo" title="還原初始設定" aria-label="還原初始設定">
+          <i data-icon="reset"></i><span>重設</span>
+        </button>
+        <button id="share"><i data-icon="share"></i>分享</button>
+      </nav>
+    </header>
+    <main>
+      <section class="display" aria-label="角色舞台">
+        <div id="stage">
+          <canvas
+            id="view"
+            aria-label="可轉動的 3D 老師。方向鍵旋轉，加減鍵縮放，按 0 回到初始鏡頭。"
+            tabindex="0"
+          ></canvas>
+          <div class="group lens" id="lens" role="group" aria-label="鏡頭">
+            <button data-focus="body">全身</button><button data-focus="bust">半身</button
+            ><button data-focus="head">特寫</button>
+          </div>
+          <button
+            class="float"
+            id="quality"
+            title="切換精細畫質"
+            aria-label="精細畫質"
+            aria-pressed="false"
+          >
+            精細
+          </button>
+          <button
+            id="expand"
+            class="float"
+            title="專注模式"
+            aria-label="專注模式"
+            data-icon="full"
+            aria-pressed="false"
+          ></button>
+          <div class="float orbit">
+            <button id="spin" aria-pressed="false" title="自動環繞" aria-label="自動環繞">
+              <i data-icon="spin"></i><span>360°</span>
+            </button>
+            <button id="home" title="重置鏡頭" aria-label="重置鏡頭" data-icon="center"></button>
+          </div>
+          <p id="tip">
+            <i data-icon="rotate"></i><span>拖曳旋轉</span><span class="desktop">滑輪縮放</span
+            ><span class="touch">雙指縮放</span>
+          </p>
+          <div class="float zoom">
+            <button id="less" title="縮小" aria-label="縮小" data-icon="minus"></button>
+            <button id="normal" title="回到原尺寸" aria-label="回到原尺寸">100%</button>
+            <button id="more" title="放大" aria-label="放大" data-icon="plus"></button>
+          </div>
+          <div id="loading" aria-live="polite">
+            <div class="load-detail">
+              <img src="./mark.svg" width="54" height="54" alt="" />
+              <strong id="load-label">正在準備舞台</strong>
+              <progress id="progress" max="1"></progress>
+              <button id="retry" hidden>重試</button>
+              <button id="watch-now" hidden><i data-icon="play"></i>先看短片</button>
+            </div>
+          </div>
+          <div id="buffer" role="status" hidden><i data-icon="loader"></i><span>正在載入</span></div>
+        </div>
+        <div class="player" role="group" aria-label="播放控制">
+          <div class="transport">
+            <button id="previous" title="上一段" aria-label="上一段" data-icon="previous"></button>
+            <button
+              id="play"
+              class="primary"
+              aria-label="播放"
+              title="播放（空白鍵）"
+              data-icon="play"
+            ></button>
+            <button id="next" title="下一段" aria-label="下一段" data-icon="next"></button>
+          </div>
+          <div class="track">
+            <div class="now">
+              <strong id="clip-name"></strong>
+              <span id="silent" aria-label="無聲" title="無聲口型表演"
+                ><i data-icon="volumeOff"></i><span>無聲</span></span
+              >
+              <span class="time"><span id="at"></span><b>/</b><span id="length"></span></span>
+            </div>
+            <input id="seek" type="range" min="0" max="215" value="0" step="1" aria-label="動作進度" />
+          </div>
+          <div class="options">
+            <div class="chooser">
+              <button
+                id="speed"
+                title="播放速度"
+                aria-label="播放速度"
+                aria-haspopup="true"
+                aria-expanded="false"
+              >
+                1×
+              </button>
+              <div id="speeds" role="group" aria-label="選擇播放速度" hidden></div>
+            </div>
+            <button
+              id="repeat"
+              title="循環播放"
+              aria-label="循環播放"
+              aria-pressed="true"
+              data-icon="loop"
+            ></button>
+          </div>
+        </div>
+      </section>
+      <aside id="inspector" aria-label="角色設定">
+        <button
+          id="resize"
+          class="grab"
+          title="展開或收起設定"
+          aria-label="展開或收起設定"
+          aria-expanded="true"
+        >
+          <span></span>
+        </button>
+        <div class="tools" role="tablist" aria-label="編排演出"></div>
+        <section id="panel" role="tabpanel" tabindex="0"></section>
+      </aside>
+    </main>
+    <dialog id="screen" aria-labelledby="film-title">
+      <div class="cinema-head">
+        <div class="cinema-info">
+          <h2 id="film-title"></h2>
+          <span><i data-icon="volumeOff"></i>無聲</span>
+        </div>
+        <button id="film-share" title="分享這段短片" aria-label="分享這段短片">
+          <i data-icon="share"></i>
+        </button>
+        <button id="film-close" title="回到舞台" aria-label="回到舞台" autofocus>
+          <i data-icon="close"></i>
+        </button>
+      </div>
+      <section class="cinema-frame" aria-label="短片播放">
+        <video id="film" preload="none" playsinline muted controls></video>
+        <div class="film-error" role="status" hidden>
+          <span>暫時無法播放這段短片</span>
+          <button id="film-retry">重新載入</button>
+        </div>
+      </section>
+      <div class="cinema-controls">
+        <div id="cuts" role="group" aria-label="短片動作"></div>
+        <div class="cinema-options">
+          <div id="angles" role="group" aria-label="短片視角"></div>
+          <button id="film-next" aria-pressed="true" title="連續播放下一段">
+            <i data-icon="next"></i>連播
+          </button>
+          <button id="film-act"><i data-icon="orbit"></i>用 3D 演出</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="dialog" aria-labelledby="dialog-title">
+      <div class="dialog-title">
+        <h2 id="dialog-title"></h2>
+        <button id="dismiss" title="關閉" aria-label="關閉" data-icon="close"></button>
+      </div>
+      <div id="dialog-content"></div>
+    </dialog>
+    <div id="feedback" role="status" aria-live="polite" hidden></div>
+    <noscript>請開啟 JavaScript，並使用支援 WebGL 2 的瀏覽器瀏覽 3D 舞台。</noscript>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

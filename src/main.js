@@ -1,0 +1,807 @@
+import { cinema } from './cinema.js'
+import { icon } from './icons.js'
+import { tools, panel, format, tabs } from './panels.js'
+import { viewport, installDrawer } from './camera.js'
+import {
+  defaults,
+  decode,
+  encode,
+  sequences,
+  rates,
+  ranges,
+  rituals,
+  value,
+  oral,
+  eyes,
+  corners,
+  wind,
+  clamp,
+} from './model.js'
+
+const id = (name) => document.getElementById(name)
+let canvas = id('view')
+const aside = id('panel'),
+  modal = id('dialog'),
+  loading = id('loading')
+const screen = id('screen')
+const toolstrip = document.querySelector('.tools')
+const media = matchMedia('(prefers-reduced-motion: reduce)')
+const ui = { tab: 'motion', hand: 'LR', open: new Set(), pages: {}, playlist: false }
+const list = Object.keys(sequences)
+let state = decode(location.hash),
+  stage,
+  ready = false,
+  waiting = false,
+  failed = false
+let entered = false
+let pending = 0,
+  spinner,
+  noticeId,
+  elapsed = 0,
+  lastTime = 0,
+  raf = 0
+let scene = viewport(canvas, () => state)
+const drawer = installDrawer()
+if (media.matches && !location.hash) {
+  state.actor.wind.Wind = 0
+  state.actor.autoBlink = false
+}
+function button(el, kind, label, title = label) {
+  el.innerHTML = icon(kind)
+  el.title = title
+  el.setAttribute('aria-label', label)
+}
+for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = icon(el.dataset.icon)
+function notice(text) {
+  const e = id('feedback')
+  e.textContent = text
+  e.hidden = false
+  clearTimeout(noticeId)
+  noticeId = setTimeout(() => (e.hidden = true), 2300)
+}
+function renderPanel({ keep = true } = {}) {
+  const tab = ui.tab
+  const old = keep ? aside.scrollTop : ui.pages[tab] || 0
+  // Keep keyboard focus usable when a picker transitions to a new state.
+  const active = aside.contains(document.activeElement) ? document.activeElement : null
+  const selector =
+    active?.tagName === 'BUTTON' ? [...active.attributes].find((v) => v.name.startsWith('data-')) : null
+  aside.setAttribute('aria-labelledby', 'tab-' + tab)
+  aside.innerHTML = panel(state, ui)
+  aside.scrollTop = old
+  if (selector)
+    aside
+      .querySelector('[' + selector.name + '="' + CSS.escape(selector.value) + '"]')
+      ?.focus({ preventScroll: true })
+  if (ui.playlist) {
+    const playAll = aside.querySelector('[data-action=playAll]')
+    if (playAll) playAll.innerHTML = '停止連播 ' + icon('pause', 12)
+  }
+}
+function openTab(tab, frame = true) {
+  ui.pages[ui.tab] = aside.scrollTop
+  ui.tab = tab
+  for (const btn of toolstrip.children) {
+    btn.tabIndex = btn.dataset.tab === tab ? 0 : -1
+    btn.setAttribute('aria-selected', String(btn.dataset.tab === tab))
+  }
+  if (frame) {
+    const c = state.camera
+    if (tab === 'face' && (c.focus !== 'head' || Math.abs(c.yaw) > 65)) scene.reset('head')
+    else if (tab === 'clothes' && c.focus !== 'body') scene.reset('body', Math.abs(c.yaw) > 90 ? 0 : c.yaw)
+    else if (tab === 'hair') scene.reset('bust', Math.abs(c.yaw) < 40 ? 135 : c.yaw)
+    else if (tab === 'motion' && ['hand.L', 'hand.R', 'feet'].includes(c.focus)) scene.reset('body')
+    else if (tab === 'hands' && c.focus !== 'body' && !c.focus.startsWith('hand.')) scene.reset('body')
+  }
+  renderPanel({ keep: false })
+}
+toolstrip.innerHTML = tools(ui.tab)
+toolstrip.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab]')
+  if (b) openTab(b.dataset.tab)
+})
+toolstrip.addEventListener('keydown', (e) => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return
+  e.preventDefault()
+  e.stopPropagation()
+  const names = Object.keys(tabs)
+  const i =
+    e.key === 'Home'
+      ? 0
+      : e.key === 'End'
+        ? names.length - 1
+        : (names.indexOf(ui.tab) + (e.key === 'ArrowRight' ? 1 : -1) + names.length) % names.length
+  drawer.set(Math.max(1, drawer.mode))
+  openTab(names[i])
+  id('tab-' + names[i]).focus()
+})
+aside.addEventListener(
+  'toggle',
+  (e) => {
+    const key = e.target.dataset.box
+    if (!key) return
+    if (e.target.open) {
+      ui.open.add(key)
+      e.target.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    } else ui.open.delete(key)
+  },
+  true,
+)
+function actorSnapshot() {
+  const a = state.actor
+  return { ...a, outfit: { ...a.outfit }, hands: { ...a.hands }, wind: { ...a.wind }, face: { ...a.face } }
+}
+function stageError(error) {
+  if (failed) return
+  failed = true
+  waiting = false
+  ready = false
+  cancelAnimationFrame(raf)
+  clearTimeout(spinner)
+  loading.hidden = false
+  loading.classList.remove('leaving')
+  id('buffer').hidden = true
+  id('progress').hidden = true
+  const label = String(error?.message || '')
+  id('load-label').textContent = label.includes('WebGL')
+    ? '請開啟硬體加速，並使用支援 WebGL 2 的瀏覽器。'
+    : label.includes('解壓縮')
+      ? '這個瀏覽器無法解壓縮角色資料，請更新瀏覽器後重試。'
+      : '角色載入失敗，請檢查連線後重試。'
+  id('retry').hidden = false
+  console.error(error)
+}
+function updateSize() {
+  if (!stage) return
+  const r = canvas.getBoundingClientRect()
+  if (r.width && r.height) stage.resize(r.width, r.height, Math.min(2, window.devicePixelRatio || 1))
+}
+const monitor = new ResizeObserver(() => {
+  try {
+    updateSize()
+  } catch (error) {
+    stageError(error)
+  }
+})
+monitor.observe(canvas)
+window.addEventListener('resize', updateSize)
+function showProgress({ progress }) {
+  if (ready || failed) return
+  if (Number.isFinite(progress)) {
+    id('progress').value = clamp(progress, 0, 1)
+    id('load-label').textContent = progress >= 0.99 ? '正在準備燈光' : '正在載入角色'
+  }
+}
+async function sendActor() {
+  if (!stage || failed) return
+  const version = ++pending
+  waiting = true
+  clearTimeout(spinner)
+  if (ready)
+    spinner = setTimeout(() => {
+      id('buffer').querySelector('span').textContent = '正在載入'
+      id('buffer').hidden = false
+    }, 280)
+  try {
+    await stage.setActor(actorSnapshot())
+    if (version !== pending || failed) return
+    if (!ready) {
+      updateSize()
+      stage.setCamera(scene.tick(0, true))
+      stage.render(state.progress, elapsed, 0)
+      ready = true
+      id('progress').value = 1
+      loading.classList.add('leaving')
+      setTimeout(() => {
+        if (ready) loading.hidden = true
+      }, 240)
+      setTimeout(() => id('tip').classList.add('dismiss'), 5500)
+      lastTime = performance.now()
+      raf = requestAnimationFrame(frame)
+    }
+  } catch (error) {
+    if (version === pending) stageError(error)
+  } finally {
+    if (version === pending) {
+      waiting = false
+      clearTimeout(spinner)
+      id('buffer').hidden = true
+    }
+  }
+}
+let queued = false
+function syncActor() {
+  if (queued) return
+  queued = true
+  requestAnimationFrame(() => {
+    queued = false
+    sendActor()
+  })
+}
+const requested = new URLSearchParams(location.search)
+let quality = requested.get('quality') === 'detail' ? 'detail' : 'auto'
+let fallback = false
+function syncQuality() {
+  const button = id('quality')
+  button.setAttribute('aria-pressed', String(quality === 'detail'))
+  button.title =
+    (quality === 'detail' ? '固定精細畫質' : '自動調整畫質') + ' · ' + (canvas.dataset.engine || '3D')
+}
+id('quality').onclick = () => {
+  quality = quality === 'detail' ? 'auto' : 'detail'
+  stage?.setQuality?.(quality)
+  updateSize()
+  syncQuality()
+  notice(quality === 'detail' ? '精細畫質 · 優先保留材質與髮絲細節' : '自動畫質 · 依裝置負載調整')
+}
+syncQuality()
+
+function bindContextEvents() {
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault()
+    notice('3D 舞台暫停，等待圖形服務恢復')
+  })
+  canvas.addEventListener('webglcontextrestored', () => {
+    updateSize()
+    notice('已恢復舞台')
+  })
+}
+bindContextEvents()
+function renewCanvas() {
+  // A canvas cannot switch its context type after creation. Only replace
+  // this element; the current playhead, outfit and pose live in the shell.
+  const node = canvas.cloneNode(false)
+  monitor.unobserve(canvas)
+  canvas.replaceWith(node)
+  canvas = node
+  delete canvas.dataset.engine
+  monitor.observe(node)
+  bindContextEvents()
+  scene = viewport(node, () => state)
+  scene.show()
+}
+
+async function createGraphics(forceLegacy = false) {
+  const options = {
+    initialActor: actorSnapshot(),
+    onProgress: showProgress,
+    onError: stageError,
+    onLost: restoreGraphics,
+    quality,
+  }
+  if (!forceLegacy && requested.get('renderer') !== 'webgl2' && navigator.gpu) {
+    try {
+      const { createDirect } = await import('./direct.js')
+      const active = await createDirect(canvas, options)
+      syncQuality()
+      return active
+    } catch (error) {
+      console.warn('WebGPU 初始化失敗，改用 WebGL 2。', error)
+      renewCanvas()
+    }
+  }
+  const { createStage } = await import('./stage.js')
+  const active = await createStage(canvas, options)
+  canvas.dataset.engine = 'WebGL2'
+  syncQuality()
+  return active
+}
+async function restoreGraphics(error) {
+  if (fallback || failed) return
+  fallback = true
+  ready = false
+  pending++
+  cancelAnimationFrame(raf)
+  console.warn('正在重新連接繪圖裝置。', error)
+  try {
+    stage?.dispose()
+    stage = null
+    renewCanvas()
+    loading.hidden = false
+    loading.classList.remove('leaving')
+    stage = await createGraphics(true)
+    await sendActor()
+  } catch (e) {
+    stageError(e)
+  }
+}
+async function enter() {
+  if (entered) return
+  entered = true
+  try {
+    stage = await createGraphics()
+    await sendActor()
+  } catch (error) {
+    stageError(error)
+  }
+}
+id('retry').onclick = () => {
+  const url = new URL(location.href)
+  url.hash = encode(state)
+  history.replaceState(null, '', url)
+  location.reload()
+}
+window.addEventListener('pagehide', (e) => {
+  if (!e.persisted) {
+    cancelAnimationFrame(raf)
+    stage?.dispose()
+  }
+})
+const sequence = () => sequences[state.queued]
+function clock(t) {
+  const n = Math.floor(t * 10 + 0.0001)
+  return Math.floor(n / 600) + ':' + String(Math.floor(n / 10) % 60).padStart(2, '0') + '.' + (n % 10)
+}
+function progress() {
+  const seq = sequence(),
+    range = id('seek')
+  const current = clock(seq.duration * state.progress)
+  range.max = seq.frames - 1
+  range.value = Math.round((seq.frames - 1) * state.progress)
+  range.style.setProperty('--pct', state.progress * 100 + '%')
+  range.setAttribute('aria-valuetext', current)
+  id('at').textContent = current
+}
+function player() {
+  button(
+    id('play'),
+    state.playing ? 'pause' : 'play',
+    state.playing ? '暫停' : '播放',
+    (state.playing ? '暫停' : '播放') + '（空白鍵）',
+  )
+  id('repeat').setAttribute('aria-pressed', String(state.repeat))
+  id('speed').textContent = state.speed + '×'
+  id('clip-name').textContent = sequence().title
+  id('clip-name').classList.toggle(
+    'queued',
+    !state.actor.clip &&
+      !['Portrait', 'Front', 'Rest', 'Back'].includes(state.actor.pose) &&
+      state.actor.pose !== state.queued,
+  )
+  id('silent').hidden = state.queued !== 'Speech'
+  id('length').textContent = clock(sequence().duration)
+  progress()
+}
+function wardrobe(sport) {
+  const o = state.actor.outfit
+  Object.assign(
+    o,
+    sport ? { suit: 'yoga', watch: false } : { top: 'coat', pants: 'grey', suit: '', watch: true },
+  )
+}
+function perform(clip, { run = true, t = 0, restyle = true, reframe = true, all = false } = {}) {
+  const a = state.actor,
+    info = sequences[clip]
+  if (!info) return
+  const change = clip !== a.clip
+  const followSpeech =
+    clip === 'Speech' && (a.viseme || [...oral, ...corners].some((k) => Object.hasOwn(a.face, k)))
+  ui.playlist = all
+  state.queued = clip
+  state.progress = t
+  state.playing = run
+  if (change) {
+    a.clip = clip
+    a.pose = info.pose
+    if (restyle && !state.keepOutfit) wardrobe(clip !== 'Speech')
+    if (reframe) scene.reset(info.focus, info.yaw)
+  }
+  if (followSpeech) {
+    clear([...oral, ...corners])
+    a.viseme = null
+  }
+  if (change || followSpeech) syncActor()
+  player()
+  renderPanel()
+}
+function choosePose(name) {
+  const a = state.actor
+  state.playing = false
+  state.progress = 0
+  ui.playlist = false
+  a.pose = name
+  a.clip = null
+  state.queued = Object.hasOwn(sequences, name) ? name : 'Speech'
+  if (!state.keepOutfit) wardrobe(rituals.includes(name))
+  scene.reset(
+    name === 'Portrait' ? 'bust' : 'body',
+    name === 'Back' ? 180 : name === 'Chair' ? -35 : name === 'Warrior3' ? -68 : 0,
+  )
+  syncActor()
+  player()
+  renderPanel()
+}
+function playback() {
+  if (!state.actor.clip) {
+    perform(state.queued, {
+      restyle: ui.tab !== 'clothes' && state.queued !== state.actor.pose,
+      reframe: ui.tab !== 'face',
+    })
+  } else {
+    if (state.progress >= 1) state.progress = 0
+    state.playing = !state.playing
+    player()
+  }
+}
+function step(dir) {
+  const i = list.indexOf(state.queued)
+  perform(list[(i + dir + list.length) % list.length], { all: ui.playlist })
+}
+function seek(normalized) {
+  const t = clamp(normalized, 0, 1)
+  if (!state.actor.clip)
+    perform(state.queued, { run: false, t, restyle: ui.tab !== 'clothes', reframe: ui.tab !== 'face' })
+  else {
+    state.progress = t
+    state.playing = false
+    player()
+  }
+}
+function frame(now) {
+  if (failed || !ready) return
+  try {
+    const dt = clamp((now - lastTime) * 0.001, 0, 0.18)
+    lastTime = now
+    if (!document.hidden && !modal.open && !screen.open && !waiting) {
+      if (state.actor.animate) elapsed += dt
+      if (state.playing) {
+        state.progress += (dt * state.speed) / sequence().duration
+        if (state.progress >= 1) {
+          if (ui.playlist && (state.repeat || state.queued !== list.at(-1))) step(1)
+          else if (state.repeat) state.progress %= 1
+          else {
+            state.playing = false
+            state.progress = 1
+            ui.playlist = false
+            player()
+            renderPanel()
+          }
+        }
+        progress()
+      }
+      if (!waiting) {
+        stage.setCamera(scene.tick(dt, media.matches))
+        stage.render(state.progress, elapsed, dt)
+      }
+    }
+    raf = requestAnimationFrame(frame)
+  } catch (error) {
+    stageError(error)
+  }
+}
+document.addEventListener('visibilitychange', () => (lastTime = performance.now()))
+id('previous').onclick = () => step(-1)
+id('next').onclick = () => step(1)
+id('play').onclick = playback
+id('repeat').onclick = () => {
+  state.repeat = !state.repeat
+  player()
+}
+id('seek').oninput = (e) => seek(+e.target.value / +e.target.max)
+function speedMenu(open) {
+  id('speed').setAttribute('aria-expanded', String(open))
+  id('speeds').hidden = !open
+  if (!open) return
+  id('speeds').innerHTML = rates
+    .map(
+      (n) =>
+        '<button data-speed="' +
+        n +
+        '" aria-pressed="' +
+        (state.speed === n) +
+        '">' +
+        n +
+        '×' +
+        (state.speed === n ? icon('check', 16) : '') +
+        '</button>',
+    )
+    .join('')
+}
+id('speed').onclick = () => speedMenu(id('speeds').hidden)
+id('speeds').onclick = (e) => {
+  const b = e.target.closest('[data-speed]')
+  if (!b) return
+  state.speed = +b.dataset.speed
+  player()
+  speedMenu(false)
+  id('speed').focus()
+}
+document.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest('.chooser')) speedMenu(false)
+})
+document.querySelector('.chooser').addEventListener('focusout', (e) => {
+  if (!e.currentTarget.contains(e.relatedTarget)) speedMenu(false)
+})
+function clear(names) {
+  for (const k of names) delete state.actor.face[k]
+}
+function updateParam(name, n) {
+  const [, lo, hi] = Object.hasOwn(ranges, name) ? ranges[name] : []
+  if (lo === undefined) return
+  const v = clamp(n, lo, hi)
+  const a = state.actor
+  const isWind = Object.hasOwn(a.wind, name)
+  ;(isWind ? a.wind : a.face)[name] = v
+  const slider = aside.querySelector('[data-param="' + name + '"]')
+  if (slider) {
+    slider.value = v
+    slider.style.setProperty('--pct', (100 * (v - lo)) / (hi - lo) + '%')
+  }
+  const out = aside.querySelector('[data-output="' + name + '"]')
+  if (out) out.textContent = format(v, name)
+  if (name === 'Heading') {
+    const d = id('compass')
+    if (d) {
+      d.setAttribute('aria-valuenow', v)
+      d.querySelector('.needle').style.transform = 'rotate(' + v + 'deg)'
+    }
+  }
+  if (name === 'Wind')
+    for (const el of aside.querySelectorAll('[data-wind-level]'))
+      el.setAttribute('aria-pressed', +el.dataset.windLevel === v)
+  if ((name === 'GazeX' || name === 'GazeY') && id('gaze')) {
+    const g = aside.querySelector('.gaze-knob')
+    g.style.left = (1 + value(a, 'GazeX')) * 50 + '%'
+    g.style.top = (1 - value(a, 'GazeY')) * 50 + '%'
+  }
+  syncActor()
+}
+function pointing(el, event) {
+  const b = el.getBoundingClientRect()
+  const x = (event.clientX - b.left) / b.width - 0.5
+  const y = (event.clientY - b.top) / b.height - 0.5
+  if (el.id === 'gaze') {
+    updateParam('GazeX', Math.round(200 * x) / 100)
+    updateParam('GazeY', Math.round(-200 * y) / 100)
+  } else if (Math.hypot(x, y) > 0.024)
+    updateParam('Heading', Math.round((180 / Math.PI) * Math.atan2(x, -y)))
+}
+aside.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('#gaze,#compass')
+  if (!el) return
+  el.setPointerCapture(e.pointerId)
+  pointing(el, e)
+})
+aside.addEventListener('pointermove', (e) => {
+  const el = e.target.closest('#gaze,#compass')
+  if (el?.hasPointerCapture(e.pointerId)) pointing(el, e)
+})
+aside.addEventListener('keydown', (e) => {
+  const box = e.target.closest('#gaze,#compass')
+  if (!box || (!e.key.startsWith('Arrow') && e.key !== 'Enter')) return
+  e.preventDefault()
+  e.stopPropagation()
+  const sign = ['ArrowUp', 'ArrowRight'].includes(e.key) ? 1 : -1
+  if (e.key === 'Enter') {
+    if (box.id === 'compass') updateParam('Heading', 0)
+    else {
+      updateParam('GazeX', 0)
+      updateParam('GazeY', 0)
+    }
+  } else if (box.id === 'compass') updateParam('Heading', state.actor.wind.Heading + sign * 5)
+  else {
+    const axis = ['ArrowUp', 'ArrowDown'].includes(e.key) ? 'GazeY' : 'GazeX'
+    updateParam(axis, Math.round(100 * value(state.actor, axis) + sign * 10) / 100)
+  }
+})
+aside.addEventListener('input', (e) => {
+  const name = e.target.dataset.param
+  if (name) updateParam(name, +e.target.value)
+})
+id('lens').onclick = (e) => {
+  const name = e.target.closest('[data-focus]')?.dataset.focus
+  if (name) scene.reset(name, state.camera.yaw)
+}
+aside.addEventListener('click', (e) => {
+  const btn = e.target.closest('button')
+  if (!btn) return
+  const d = btn.dataset,
+    a = state.actor,
+    o = a.outfit
+  if (d.clip) return perform(d.clip)
+  if (d.pose) return choosePose(d.pose)
+  if (d.focus) {
+    scene.reset(d.focus, state.camera.yaw)
+    return
+  }
+  if (d.view !== undefined) {
+    scene.reset('bust', +d.view)
+    return
+  }
+  if (d.blink) {
+    stage?.blink(d.blink)
+    return
+  }
+  if (d.top || d.pants || d.suit || d.switch === 'watch') state.keepOutfit = true
+  if (d.step) a.shortStep = d.step === 'short'
+  else if (d.top) {
+    o.suit = ''
+    o.top = d.top
+    if (!['body', 'bust'].includes(state.camera.focus)) scene.reset('bust', state.camera.yaw)
+  } else if (d.pants) {
+    o.suit = ''
+    o.pants = d.pants
+    scene.reset('body', state.camera.yaw)
+  } else if (d.suit) {
+    o.suit = d.suit
+    o.watch = false
+    scene.reset('body', state.camera.yaw)
+  } else if (d.switch) {
+    const group = d.switch === 'autoBlink' ? a : d.switch === 'keepOutfit' ? state : o
+    group[d.switch] = !group[d.switch]
+  } else if (d.viseme) {
+    a.viseme = d.viseme
+    clear([...oral, ...corners])
+  } else if (d.handSide) {
+    ui.hand = d.handSide
+    if (state.camera.focus.startsWith('hand.'))
+      scene.reset(ui.hand === 'LR' ? 'body' : 'hand.' + ui.hand, state.camera.yaw)
+  } else if (d.gesture) {
+    for (const side of ui.hand) a.hands[side] = d.gesture
+    if (ui.hand !== 'LR') scene.reset('hand.' + ui.hand, state.camera.yaw)
+  } else if (d.windLevel !== undefined) a.wind.Wind = +d.windLevel
+  else if (d.action === 'stand') return choosePose('Rest')
+  else if (d.action === 'playAll') {
+    if (ui.playlist) {
+      ui.playlist = false
+      state.playing = false
+      player()
+      renderPanel()
+      return
+    }
+    return perform(list[0], { all: true })
+  } else if (d.action === 'dress') {
+    state.keepOutfit = false
+    wardrobe(rituals.includes(a.pose))
+    scene.reset('body', state.camera.yaw)
+  } else if (d.action === 'clearMouth') {
+    clear([...oral, ...corners])
+    a.viseme = null
+  } else if (d.action === 'clearEyes') {
+    a.face.GazeX = 0
+    a.face.GazeY = 0
+  } else if (d.action === 'followEyes') clear(eyes)
+  else if (d.action === 'relax') {
+    a.hands = { L: 'rest', R: 'rest' }
+  } else if (d.action === 'resetWind') {
+    a.wind = { ...wind }
+  } else return
+  syncActor()
+  renderPanel()
+})
+function showDialog(name, body) {
+  id('dialog-title').textContent = name
+  id('dialog-content').innerHTML = body
+  modal.showModal()
+}
+id('dismiss').onclick = () => modal.close()
+modal.onclick = (e) => {
+  if (e.target === modal) {
+    const b = modal.getBoundingClientRect()
+    if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)
+      modal.close()
+  }
+}
+id('guide').onclick = () =>
+  showDialog(
+    '舞台操作',
+    `<dl>
+<div><dt>旋轉與縮放</dt><dd>拖曳角色旋轉視角，用滑輪或雙指縮放。雙擊畫面回正。</dd></div>
+<div><dt>平移鏡頭</dt><dd>按住 Shift 拖曳、使用滑鼠右鍵拖曳，或用雙指一起移動。</dd></div>
+<div><dt>動作與姿勢</dt><dd>片段點一次就會播放。瑜伽姿勢可以自由轉動欣賞，播放列會標示下一段可播的動作。</dd></div>
+<div><dt>自由換裝</dt><dd>替換上衣、長褲與配件後，換動作也會保留穿搭。在「穿搭」關閉保留，即可依動作自動換裝。</dd></div>
+<div><dt>表情與口型</dt><dd>拖動視線，或在發音示範中選「跟隨動作」，讓嘴型隨片段變化。示範不含錄音。</dd></div>
+<div><dt>畫質</dt><dd>「精細」固定較高解析度。關閉時，畫面在停止操作後會恢復細節。目前使用 ${canvas.dataset.engine || '硬體加速'}。</dd></div>
+<div><dt>快捷鍵</dt><dd>空白鍵播放或暫停。點選舞台後用方向鍵轉動，按 0 回正。Esc 離開專注模式。</dd></div>
+</dl>`,
+  )
+id('share').onclick = () =>
+  share(encode(state), '分享這個演出', '連結會保留動作進度、穿搭、表情和鏡頭，對方可繼續編排。')
+function share(hash, title, text) {
+  const url = new URL(location.href)
+  url.hash = hash
+  showDialog(
+    title,
+    `<p>${text}</p>
+ <input id="address" readonly aria-label="舞台連結"><button id="copy" class="dialog-primary">${icon('copy', 17)}複製連結</button>`,
+  )
+  const field = id('address')
+  field.value = url.href
+  field.onclick = () => field.select()
+  id('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(field.value)
+      modal.close()
+      if (screen.open) {
+        const b = id('film-share')
+        b.innerHTML = icon('check')
+        setTimeout(() => {
+          b.innerHTML = icon('share')
+        }, 1800)
+      } else notice('舞台連結已複製')
+    } catch {
+      field.focus()
+      field.select()
+      id('copy').textContent = '已選取連結，請手動複製'
+    }
+  }
+}
+function focusMode(active) {
+  speedMenu(false)
+  document.body.classList.toggle('focus', active)
+  const btn = id('expand')
+  btn.setAttribute('aria-pressed', active)
+  button(btn, active ? 'exitFull' : 'full', active ? '離開專注模式' : '專注模式')
+}
+id('expand').onclick = () => focusMode(!document.body.classList.contains('focus'))
+function restore(next) {
+  state = next
+  ui.hand = 'LR'
+  ui.pages = {}
+  ui.playlist = false
+  ui.open.clear()
+  elapsed = 0
+  drawer.set(1)
+  scene.show()
+  syncActor()
+  openTab('motion', false)
+  aside.scrollTop = 0
+  player()
+}
+id('undo').onclick = () => {
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search)
+  restore(defaults())
+}
+const theater = cinema({
+  actor: () => state.actor,
+  share,
+  showDialog,
+  perform(item, t, run) {
+    // Only the explicit hand-off adopts the film's wardrobe and camera.
+    // Dismissing the player leaves the visitor's live setup untouched.
+    state.actor = defaults().actor
+    if (media.matches) {
+      state.actor.autoBlink = false
+      state.actor.wind.Wind = 0
+    }
+    state.keepOutfit = false
+    state.actor.shortStep = item.group === 'WarriorShort'
+    state.speed = 1
+    ui.hand = 'LR'
+    openTab('motion', false)
+    perform(item.clip, { t, run })
+    scene.camera({ yaw: item.yaw ?? state.camera.yaw, pitch: item.pitch }, true)
+  },
+})
+window.addEventListener('hashchange', () => {
+  if (modal.open) modal.close()
+  if (!theater.route()) restore(decode(location.hash))
+})
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || modal.open || screen.open) return
+  if (e.key === 'Escape') {
+    if (!id('speeds').hidden) {
+      speedMenu(false)
+      id('speed').focus()
+      return
+    }
+    focusMode(false)
+    return
+  }
+  if (e.target.matches('input,textarea,select')) return
+  if (e.key === ' ' && !e.target.matches('button,summary')) {
+    e.preventDefault()
+    playback()
+  }
+  if (e.key === '0') scene.reset()
+  if (e.key === '=' || e.key === '+') scene.zoom(state.camera.zoom * 1.2)
+  if (e.key === '-') scene.zoom(state.camera.zoom / 1.2)
+})
+screen.addEventListener('close', enter)
+player()
+openTab('motion', false)
+if (new URLSearchParams(location.hash.slice(1)).has('film')) {
+  theater.ready.then(() => {
+    if (!screen.open) enter()
+  })
+} else enter()

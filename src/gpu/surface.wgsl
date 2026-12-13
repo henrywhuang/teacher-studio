@@ -1,0 +1,195 @@
+// Pigments in the exported buffers and skin bake are display-referred sRGB.
+// RGB targets are UNORM throughout; no second transfer function is applied.
+fn cornea(v: Surface, n: vec3f, facing: f32) -> vec3f {
+  let dx = dpdx(v.thread.xy);
+  let dy = dpdy(v.thread.xy);
+  let determinantUV = dx.x*dy.y - dx.y*dy.x;
+  let tangent = dpdx(v.point)*dy.y - dpdy(v.point)*dx.y;
+  let t = unit(tangent - n*dot(n,tangent))*sign(determinantUV);
+  let b = cross(n,t);
+  let source = unit(scene.view.xyz + vec3f(.1333,-.9538,.2693));
+  let centre = 28.*vec2f(dot(source,t),dot(source,b));
+  let xy = v.thread.xy - centre;
+  let radius = length(xy);
+  let dxdy = min(4.,.35*length(fwidth(v.thread.xy)));
+  let edge = smoothstep(.05,.4,facing);
+  let halo = .135*(1.-smoothstep(4.,12.75+dxdy,radius));
+  let core = 1.-smoothstep(max(.35,3.9-dxdy),8.8+dxdy,radius);
+  let soft = 1.-smoothstep(.6,3.6+.5*dxdy,length(xy+vec2f(9.5,8.)));
+  let hue = mix(v.colour,vec3f(.84,.86,.95),(halo+.26*soft)*edge);
+  return mix(hue,vec3f(.985,.98,1.),core*edge*step(1.e-9,abs(determinantUV)));
+}
+
+fn hair(v: Surface, pigment: vec3f, n: vec3f, halfDir: vec3f, gloss: f32) -> vec3f {
+  if paint.fine != 0u { return pigment + vec3f(.025,.021,.019)*gloss; }
+  // Derive the current fibre tangent from the root-to-tip material chart.
+  let dx = dpdx(v.chart.xy);
+  let dy = dpdy(v.chart.xy);
+  let det = dx.x*dy.y - dx.y*dy.x;
+  let axis = (dpdx(v.point)*dy.y - dpdy(v.point)*dx.y)*sign(det);
+  let axial = dpdx(v.point)*dpdx(v.thread.z)+dpdy(v.point)*dpdy(v.thread.z);
+  let d = select(axis,axial,abs(det)<1.e-12);
+  let flow = unit(d - n*dot(n,d));
+  let fibre = v.thread.x + .54*v.thread.y;
+  let streak = wave(1.29*fibre+.58*sin(v.thread.z*1.41+.08*fibre));
+  let satin = wave(3.93*fibre+.5*sin(.86*fibre+v.thread.z));
+  let strand = wave(8.63*fibre+.35*sin(1.16*v.thread.z+1.24*fibre));
+  let fine = fibreNoise(1.27*v.thread)+.44*fibreNoise(2.54*v.thread);
+  let grain = .33*streak + .32*satin + .17*strand + .72*fine;
+  let c = dot(flow,halfDir) + .095*grain;
+  let lobe = bell(c,-.095,.136) + .34*bell(c,.19,.235);
+  let spec = mix(gloss,lobe,smoothstep(.25,.9,length(flow)));
+  let facing = smoothstep(-.2,.84,dot(scene.key.xyz,n));
+  let scatter = .81 + .19*wave(.39*v.thread.x-.31*v.thread.y);
+  let base = pigment*(.956 + grain*.31);
+  return base + vec3f(.088,.074,.068)*(.97+.31*grain)*scatter*facing*spec;
+}
+
+fn steel(n: vec3f, tint: vec3f, facing: f32) -> vec3f {
+  let direction = reflect(-scene.view.xyz,n);
+  let x = dot(direction,scene.right.xyz);
+  let y = dot(direction,scene.up.xyz);
+  var room = .23 + .26*smoothstep(-.27,.38,y);
+  room += .37*bell(x+y*.33,.37,.16) + .36*bell(y,-.23,.12);
+  room += .52*bell(y-x*.08,.81,.08);
+  return mix(tint,room*vec3f(.95,.98,1.04),.67) + vec3f(.2*pow(1.-facing,3.));
+}
+
+fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
+        sheen: f32, specular: f32, roundLip: f32, backlight: f32) -> vec3f {
+  let forward = cross(scene.left.xyz,scene.crown.xyz);
+  let relative = v.point-scene.head.xyz;
+  let x = dot(relative,scene.left.xyz);
+  let depth = dot(relative,forward);
+  let level = dot(relative,scene.crown.xyz);
+  var pigment = v.colour;
+  if paint.kind == 1u {
+    let blink = mix(scene.action.y,scene.action.x,smoothstep(-.008,.008,x));
+    let closure = sat(2.14*blink);
+    // Withdraw only the open-eyelid area of the bake as each eye closes.
+    let lids = smoothstep(vec2f(.006),vec2f(.24),v.cut.xy);
+    var covered = max(lids.x*sat(2.4*scene.action.x),lids.y*sat(2.4*scene.action.y));
+    covered = max(covered,closure*smoothstep(.01,.09,length(v.closure)));
+    let bake = textureSample(atlas,skinFilter,v.chart.xy).rgb;
+    pigment = mix(pigment,bake,sat(v.chart.z)*(1.-covered)*scene.head.w);
+    pigment += v.closure*closure;
+    pigment = sqrt(mix(pigment*pigment,v.thread*v.thread,sat(v.stitch.y*roundLip)));
+  }
+  let neck = select(0.,sat(v.cut.z),paint.kind == 1u);
+  let baked = smoothstep(.652,.824,pigment.g);
+  pigment = mix(pigment,vec3f(.911,.671,.531),neck*(.08+.74*baked));
+  let scatter = select(.088,.145,paint.kind == 2u);
+  let glow = vec3f(.8,.48,.31)*(scatter*rim+.033*grazing);
+  let bright = select(.64,.46,paint.kind == 1u);
+  var rgb = pigment*mix(1.029-.015*neck,ambient,bright) + glow*(1.-.55*neck);
+  let glint = select(.027-.018*neck,.167,paint.kind == 4u);
+  rgb += vec3f(1.,.90,.81)*glint*sheen;
+  if paint.kind == 1u {
+    let rose = smoothstep(.3,.39,1.-pigment.g/max(.1,pigment.r));
+    let lip = max(.49*v.stitch.z,rose*bell(v.chart.x,.54,.134)*bell(v.chart.y,.244,.049));
+    rgb += vec3f(1.,.92,.91)*lip*(.124*pow(specular,69.)+.026*sheen);
+    rgb += vec3f(.027,.016,.014)*lip;
+    rgb += vec3f(.0,.008,.016)*(1.-neck);
+    rgb += vec3f(.026,.039,.044)*sat(-n.z)*(1.-neck);
+    let lateral = smoothstep(.025,.059,abs(x));
+    let hollow = 1.-.84*smoothstep(.017,.058,depth)+.44*(1.-smoothstep(-.035,-.002,depth));
+    let jaw = lateral*hollow*(1.-smoothstep(-.047,.006,level))*smoothstep(-.13,-.105,level);
+    rgb *= vec3f(1.) - jaw*smoothstep(.12,.91,abs(dot(n,scene.left.xyz)))*vec3f(.145,.132,.117);
+  }
+  if paint.kind <= 2u {
+    let earLight = sign(x)*dot(scene.key.xyz,scene.left.xyz);
+    let shade = .287 - .222*smoothstep(.43,.82,earLight);
+    let canopy = scene.action.w*v.stitch.x*select(shade,.118,paint.kind == 1u);
+    rgb *= vec3f(1.) - vec3f(1.,.868,.717)*canopy;
+    let cheek = max(smoothstep(.021,.058,abs(x)),smoothstep(-.005,.049,depth));
+    let opening = smoothstep(-.071,-.011,depth)*cheek;
+    let edge = smoothstep(.16,.85,abs(dot(n,scene.right.xyz)));
+    let bounce = select(opening*(.072+.101*edge),.066,paint.kind == 2u);
+    let shelter = (1.-opening)*(1.-smoothstep(-.064,-.019,depth));
+    rgb *= vec3f(1.) - scene.action.w*backlight*shelter*vec3f(.145,.135,.116);
+    rgb += vec3f(.97,1.,1.04)*bounce*backlight;
+  }
+  return rgb;
+}
+
+@fragment fn shade(v: Surface) -> @location(0) vec4f {
+  let face = unit(cross(dpdy(v.point),dpdx(v.point)));
+  let normal = select(face,unit(v.normal),dot(v.normal,v.normal)>1.e-16);
+  let view = scene.view.xyz;
+  let n = select(normal,-normal,dot(normal,view)<0.);
+  let facing = sat(dot(n,view));
+  let key = sat(.33+.67*dot(n,scene.key.xyz));
+  let fill = sat(.55+.45*dot(n,scene.fill.xyz));
+  let rim = pow(max(dot(n,scene.rim.xyz),0.),2.);
+  let grazing = pow(1.-facing,3.);
+  let halfDir = unit(scene.key.xyz+view);
+  let specular = sat(dot(n,halfDir));
+  let sheen = pow(specular,28.);
+  let ambient = .6 + .335*key + .125*fill + .042*n.z;
+  let forward = cross(scene.left.xyz,scene.crown.xyz);
+  let backlight = smoothstep(.08,.86,-dot(forward,view));
+  let roundLip = smoothstep(.1,.81,scene.action.z);
+  let dye = v.colour;
+  var rgb: vec3f;
+  switch paint.kind {
+    case 1u,2u,3u,4u: {
+      rgb = skin(v,n,ambient,rim,grazing,sheen,specular,roundLip,backlight);
+    }
+    case 5u: { rgb = dye*(.898+.102*ambient) + vec3f(.02*grazing); }
+    case 6u: { rgb = cornea(v,n,facing); }
+    case 7u,8u: { rgb = dye*(.83+.17*ambient); }
+    case 9u: { rgb = dye*vec3f(1.014,.97,.978)*(.974+.026*ambient) + vec3f(.014*sheen); }
+    case 10u: {
+      let tone = mix(vec3f(.56,.231,.33),vec3f(1.08,1.045,1.11),roundLip);
+      rgb = dye*tone*(.65+.35*ambient);
+    }
+    case 21u: {
+      let tone = mix(vec3f(2.12,1.92,2.13),vec3f(1.12,1.07,1.1),roundLip);
+      rgb = dye*tone*(.82+.18*ambient) + vec3f(.066,.044,.048)*sheen;
+    }
+    case 11u,12u: {
+      rgb = hair(v,dye*(.47+ambient*.54),n,halfDir,sheen);
+      rgb += vec3f(.098,.089,.087)*rim + vec3f(.041,.039,.04)*grazing + vec3f(.005,.008,.011);
+      rgb += vec3f(.023,.022,.024)*backlight*select(smoothstep(.1,.82,n.z),1.,paint.kind == 12u);
+    }
+    case 13u,14u: {
+      let nap = select(1.,sqrt(clamp(1.+.39*n.z,.62,1.42)),paint.kind == 13u);
+      let edge = vec3f(.056,.060,.064)*rim + vec3f(.025,.027,.031)*grazing;
+      let inner = paint.pattern == 1u || paint.pattern == 2u || paint.pattern == 4u;
+      rgb = garment(dye,n,v)*nap*ambient + (edge + vec3f(.021*sheen))*(1.-.75*select(0.,v.cut.y,inner));
+      if paint.kind == 13u || (paint.pattern >= 5u && dye.r < .32) {
+        rgb = max(.62*rgb, rgb + darkYarn(n,facing,paint.pattern));
+      }
+    }
+    case 15u,16u: {
+      rgb = dye*ambient + vec3f(.035*rim + select(.016,.058,paint.kind == 15u)*sheen);
+    }
+    case 17u: {
+      rgb = steel(n,dye,facing);
+      if dye.g > .95 && dye.r-dye.b > .046 { rgb = dye*(.84+.16*ambient); }
+      if dye.g < .53 { rgb = mix(dye*(.51+.29*ambient),rgb,.19); }
+    }
+    case 19u: {
+      if dye.g < .92 {
+        rgb = mix(steel(n,dye,facing),dye,.4);
+      } else {
+        let r = length(v.thread.xy);
+        var opal = mix(vec3f(.922,.98,1.),vec3f(.47,.822,.852),smoothstep(.22,.75,r));
+        opal = mix(opal,vec3f(.245,.643,.668),smoothstep(.7,1.,r));
+        rgb = opal*(.85+.15*ambient) + vec3f(.34*sheen+.15*grazing);
+      }
+    }
+    default: { rgb = dye*ambient + vec3f(.025*grazing+.065*sheen); }
+  }
+  rgb *= .79 + .21*smoothstep(.0005,.034,v.point.z);
+  let alpha = sat(v.coverage);
+  return vec4f(clamp(rgb,vec3f(0.),vec3f(1.))*alpha,alpha);
+}
+
+@fragment fn sapphire(v: Surface) -> @location(0) vec4f {
+  let n = unit(v.normal);
+  let grazing = 1.-sat(dot(n,scene.view.xyz));
+  let shine = pow(sat(dot(reflect(-scene.view.xyz,n),scene.key.xyz)),18.);
+  let alpha = .044+.073*shine+.105*pow(grazing,4.);
+  return vec4f(vec3f(.91,.966,1.)*alpha,alpha);
+}
