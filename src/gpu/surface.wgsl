@@ -210,6 +210,39 @@ fn studioFill(v: Surface, colour: vec3f, n: vec3f, ambient: f32, facing: f32,
   return rgb * (1.+clamp(bank,-.18,.44));
 }
 
+// The two broad lights depend on surface height and orientation. The
+// squared blend joins the normal orbit with a continuous first derivative.
+fn verticalFill(v: Surface, colour: vec3f, n: vec3f, facing: f32,
+                forward: vec3f) -> vec3f {
+  if abs(scene.view.z) <= .18 { return colour; }
+  var answer = colour;
+  let edge = 1.-facing;
+  // The added ceiling fill fades as the character looks upward.
+  // The key light already illuminates the upturned face.
+  let rise = sat((scene.view.z-.18)/.82);
+  let low = sat((-scene.view.z-.18)/.82);
+  let sky = rise*rise;
+  let floorBounce = low*low;
+  if paint.kind == 1u || paint.kind == 2u {
+    let flux = (1. - smoothstep(.04,.48,forward.z))*sky*(.084+.024*n.z-.012*edge);
+    answer += flux*vec3f(.83,1.,1.067);
+  }
+  if paint.kind == 3u || paint.kind == 4u {
+    let reach = smoothstep(.25,1.35,v.point.z);
+    answer *= 1. + sky*(.036*(1.-reach)-.112*reach*max(0.,n.z));
+  }
+  if paint.kind == 11u || paint.kind == 12u {
+    answer += (.026-.016*n.z)*sky*vec3f(1.,.81,.85);
+  }
+  if paint.kind == 13u {
+    let heightWeight = smoothstep(.92,1.78,v.point.z);
+    let ceiling = sky*(.05*heightWeight + .016*edge + .001);
+    let ground = floorBounce*max(.0,.004+.041*edge+.021*n.z);
+    answer += vec3f(.82,.958,1.245)*(ceiling+ground);
+  }
+  return answer;
+}
+
 @fragment fn shade(v: Surface) -> @location(0) vec4f {
   let face = unit(cross(dpdy(v.point),dpdx(v.point)));
   let normal = select(face,unit(v.normal),dot(v.normal,v.normal)>1.e-16);
@@ -309,6 +342,7 @@ fn studioFill(v: Surface, colour: vec3f, n: vec3f, ambient: f32, facing: f32,
   }
 
   rgb = studioFill(v,rgb,n,ambient,facing,forward,backlight);
+  rgb = verticalFill(v,rgb,n,facing,forward);
   let alpha = sat(v.coverage);
   return vec4f(clamp(rgb,vec3f(0.),vec3f(1.))*alpha,alpha);
 }

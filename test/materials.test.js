@@ -18,6 +18,7 @@ function expressions(shader, first, last) {
     .replaceAll('scene.crown.xyz', 'uCrown')
     .replaceAll('scene.head.xyz', 'uHead')
     .replaceAll('scene.view.xyz', 'uView')
+    .replaceAll('scene.view.z', 'uView.z')
     .replaceAll('v.cut.z', 'vCut.z')
     .replaceAll('v.point', 'vPos')
     .replaceAll('dye.r', 'vPaint.r')
@@ -44,4 +45,15 @@ test('the fibre highlights follow both the world light and the moving half vecto
   const rows = light(gpu)
   assert.equal(rows.length, 4)
   assert.deepEqual(light(gl), rows)
+})
+
+test('steep views retain the same ceiling and floor response on both renderers', () => {
+  const formulas = code => expressions(code, 'rise = sat(', 'return answer;')
+  const rows = formulas(gpu)
+  assert(rows.length >= 12)
+  assert.deepEqual(rows, formulas(gl))
+  for (const shader of [gpu, gl]) {
+    assert.match(shader, /abs\((?:uView|scene.view)\.z\) <= \.18/)
+    assert.match(shader, /rgb = verticalFill\(/)
+  }
 })

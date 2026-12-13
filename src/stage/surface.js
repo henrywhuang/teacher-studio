@@ -285,6 +285,36 @@ vec3 studioFill(vec3 colour, vec3 n, float ambient, float facing,
   return rgb * (1.+clamp(bank,-.18,.44));
 }
 
+vec3 verticalFill(vec3 colour, vec3 n, float facing, vec3 forward) {
+  if (abs(uView.z) <= .18) return colour;
+  vec3 answer = colour;
+  float edge = 1.-facing;
+  // The added ceiling fill fades as the character looks upward.
+  // The key light already illuminates the upturned face.
+  float rise = sat((uView.z-.18)/.82);
+  float low = sat((-uView.z-.18)/.82);
+  float sky = rise*rise;
+  float floorBounce = low*low;
+  if (uSurface == 1 || uSurface == 2) {
+    float flux = (1. - smoothstep(.04,.48,forward.z))*sky*(.084+.024*n.z-.012*edge);
+    answer += flux*vec3(.83,1.,1.067);
+  }
+  if (uSurface == 3 || uSurface == 4) {
+    float reach = smoothstep(.25,1.35,vPos.z);
+    answer *= 1. + sky*(.036*(1.-reach)-.112*reach*max(0.,n.z));
+  }
+  if (uSurface == 11 || uSurface == 12) {
+    answer += (.026-.016*n.z)*sky*vec3(1.,.81,.85);
+  }
+  if (uSurface == 13) {
+    float heightWeight = smoothstep(.92,1.78,vPos.z);
+    float ceiling = sky*(.05*heightWeight + .016*edge + .001);
+    float ground = floorBounce*max(.0,.004+.041*edge+.021*n.z);
+    answer += vec3(.82,.958,1.245)*(ceiling+ground);
+  }
+  return answer;
+}
+
 void main() {
   vec3 n = unit(vNormal);
   if (dot(n,n) < .1) n = unit(cross(dFdx(vPos), dFdy(vPos)));
@@ -472,6 +502,7 @@ void main() {
   if (uSurface == 14 && uPattern >= 1 && uPattern <= 4)
     rgb *= vec3(.972,.997,.985)-vec3(.178,.126,.133)*rear;
   rgb = studioFill(rgb,n,ambient,ndv,forward,backlight);
+  rgb = verticalFill(rgb,n,ndv,forward);
   float alpha = 1.;
   #ifdef FINE_FIBRE
     alpha = clamp(vCoverage,0.,1.);
