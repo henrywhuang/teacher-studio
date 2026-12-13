@@ -1,27 +1,27 @@
 [
   {
     "id": "Speech",
-    "title": "發音示範 · 含 9 個口型　46.6 MB",
+    "title": "發音示範 · 含 9 個口型　46.1 MB",
     "src": "models/Speech.glb"
   },
   {
     "id": "Goddess",
-    "title": "展臂起身　30.3 MB",
+    "title": "展臂起身　28.4 MB",
     "src": "models/Goddess.glb"
   },
   {
     "id": "Warrior",
-    "title": "戰士二式　30.0 MB",
+    "title": "戰士二式　28.3 MB",
     "src": "models/Warrior.glb"
   },
   {
     "id": "WarriorShort",
-    "title": "戰士二式 · 縮步　29.2 MB",
+    "title": "戰士二式 · 縮步　27.8 MB",
     "src": "models/WarriorShort.glb"
   },
   {
     "id": "Chair",
-    "title": "站立伸展　29.5 MB",
+    "title": "站立伸展　27.8 MB",
     "src": "models/Chair.glb"
   }
 ]
