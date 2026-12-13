@@ -1,3 +1,4 @@
+import { prepareLook } from './resources.js'
 import { cinema } from './cinema.js'
 import { icon } from './icons.js'
 import { tools, panel, format, tabs } from './panels.js'
@@ -309,6 +310,7 @@ async function enter() {
   if (entered) return
   entered = true
   try {
+    prepareLook(actorSnapshot())
     stage = await createGraphics()
     await sendActor()
   } catch (error) {

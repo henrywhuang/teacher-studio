@@ -2,7 +2,7 @@ import { prepareNormalSupport } from './deform/adjacency.js'
 import { cameraSupport } from './bounds.js'
 import { fitGarment } from './fit/index.js'
 import { armholes } from './tailoring.js'
-import { resource } from './resources.js'
+import { resource, fetchAsset } from './resources.js'
 import { unpackVoice, addVoice } from './voice.js'
 import { Group, Vector3, TextureLoader } from 'three'
 import { makeSurface, readPack } from './pack.js'
@@ -323,8 +323,7 @@ function poseSurface(item, M, wind, phase, fan, actor, solver, upload) {
 }
 
 export async function createActor(options = {}, onSurface = () => {}) {
-  const url = resource('assets/scene.json')
-  const res = await fetch(url)
+  const res = await fetchAsset('scene.json')
   if (!res.ok) throw Error('無法載入角色設定')
   const meta = await res.json(),
     n = meta.bones.length,

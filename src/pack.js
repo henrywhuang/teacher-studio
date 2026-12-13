@@ -1,4 +1,4 @@
-import { resource } from './resources.js'
+import { fetchAsset } from './resources.js'
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh } from 'three'
 
 const formats = {
@@ -24,8 +24,7 @@ async function inflate(data) {
 
 /** The small header names immutable typed arrays in one aligned buffer. */
 export async function readPack(path) {
-  const url = resource('assets/' + path)
-  const response = await fetch(url)
+  const response = await fetchAsset(path)
   if (!response.ok) throw new Error('角色資料載入失敗。' + response.status + ' ' + path)
   const data = await inflate(await response.arrayBuffer())
   const fail = () => {
@@ -36,7 +35,7 @@ export async function readPack(path) {
   const origin = size + 4
   if (origin > data.byteLength || origin % 4 !== 0) fail()
   const header = new TextDecoder().decode(new Uint8Array(data, 4, size))
-  const { meta, blocks: table } = JSON.parse(header)
+  const { meta, blocks: table, delta = {} } = JSON.parse(header)
   const blocks = Object.create(null)
   for (const [name, [type, offset, count]] of Object.entries(table)) {
     const ArrayType = formats[type]
@@ -50,7 +49,23 @@ export async function readPack(path) {
       origin + offset + count * ArrayType.BYTES_PER_ELEMENT > data.byteLength
     )
       fail()
-    blocks[name] = new ArrayType(data, origin + offset, count)
+    const step = delta[name]
+    if (step === undefined) {
+      blocks[name] = new ArrayType(data, origin + offset, count)
+    } else {
+      // Reassemble byte planes and reverse the integer predictor on raw
+      // words. IEEE-754 values remain bit-exact, down to the finest fibres.
+      const width = ArrayType.BYTES_PER_ELEMENT
+      if (!Number.isSafeInteger(step) || step < 0 || step > count || (width !== 4 && width !== 2)) fail()
+      const planes = new Uint8Array(data, origin + offset, count * width)
+      const dst = width === 2 ? new Uint16Array(count) : new Uint32Array(count)
+      for (let i = 0; i < count; i++) {
+        let code = planes[i] | (planes[i + count] << 8)
+        if (width === 4) code |= (planes[i + count * 2] << 16) | (planes[i + count * 3] << 24)
+        dst[i] = code + (step && i >= step ? dst[i - step] : 0)
+      }
+      blocks[name] = new ArrayType(dst.buffer)
+    }
   }
   return { meta, blocks }
 }
