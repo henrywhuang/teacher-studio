@@ -1,7 +1,7 @@
 [
   {
     "id": "Speech",
-    "title": "發音示範 · 含 9 個口型　46.1 MB",
+    "title": "發音示範 · 含 9 個口型　46.7 MB",
     "src": "models/Speech.glb"
   },
   {
@@ -16,7 +16,7 @@
   },
   {
     "id": "WarriorShort",
-    "title": "戰士二式 · 縮步　28.6 MB",
+    "title": "戰士二式 · 縮步　28.7 MB",
     "src": "models/WarriorShort.glb"
   },
   {

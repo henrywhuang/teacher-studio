@@ -1,4 +1,4 @@
-import{B as R,D as K,W as L,a as D,V as M,S as A,N as j,C as O,b as _,c as E,d as N,M as G,O as $,e as Y,f as W,g as H,F as q,h as Q,i as J,j as X}from"./three-DEnkR8-1.js";import{n as Z,f as ee,d as te,y as ae,t as oe,b as re,F as ie,c as ne,p as se}from"./actor-kU53jLPa.js";import"./index-DLnx_HgZ.js";function le({area:n,mesh:r}){if(!["fringe","crown","ponytail","lash","brow"].includes(n))return null;const{geometry:e}=r,t=e.attributes.position,a=e.index.array,o=[];for(let s=0;s<a.length;){const l=a[s],u=a[s+2]-l-1;if(u<3||u>64||a[s+1]!==l+1||a[s+3]!==l||a[s+5]!==l+u||a[s+6*u-5]!==l)return null;u===3&&(o[o.length-1]!==l&&o.push(l),o.push(l+3)),s+=6*u}if(!o.length)return null;const i=new R(new Float32Array(t.count*4),4);for(let s=3;s<i.array.length;s+=4)i.array[s]=1;e.setAttribute("radial",i.setUsage(K));let c=-1;return function(){if(c===t.version)return;c=t.version;const l=t.array,u=i.array;for(let h=0;h<o.length;h++){const d=o[h]*3;let m=o[h]*4;const v=(l[d]+l[d+3]+l[d+6])/3,p=(l[d+1]+l[d+4]+l[d+7])/3,w=(l[d+2]+l[d+5]+l[d+8])/3;for(let S=d;S<d+9;S+=3){const z=l[S]-v,y=l[S+1]-p,k=l[S+2]-w;u[m++]=z,u[m++]=y,u[m++]=k,u[m++]=Math.sqrt(z*z+y*y+k*k)}}i.needsUpdate=!0}}const ue=`
+import{B,D as G,W as L,a as D,V as P,S as R,N as A,C as W,b as N,c as H,d as _,M as q,O as K,e as O,f as E,g as $,h as Y,F as Q,i as J,j as X}from"./three-DUO6vBN-.js";import{n as Z,f as ee,d as te,y as ae,l as oe,t as re,b as ie,s as se,F as ne,c as le,p as ue}from"./actor-D9sui4vn.js";import"./index-LxHQts5D.js";function ce({area:l,mesh:i}){if(!["fringe","crown","ponytail","lash","brow"].includes(l))return null;const{geometry:e}=i,t=e.attributes.position,a=e.index.array,o=[];for(let n=0;n<a.length;){const s=a[n],u=a[n+2]-s-1;if(u<3||u>64||a[n+1]!==s+1||a[n+3]!==s||a[n+5]!==s+u||a[n+6*u-5]!==s)return null;u===3&&(o[o.length-1]!==s&&o.push(s),o.push(s+3)),n+=6*u}if(!o.length)return null;const r=new B(new Float32Array(t.count*4),4);for(let n=3;n<r.array.length;n+=4)r.array[n]=1;e.setAttribute("radial",r.setUsage(G));let c=-1;return function(){if(c===t.version)return;c=t.version;const s=t.array,u=r.array;for(let v=0;v<o.length;v++){const f=o[v]*3;let d=o[v]*4;const m=(s[f]+s[f+3]+s[f+6])/3,p=(s[f+1]+s[f+4]+s[f+7])/3,w=(s[f+2]+s[f+5]+s[f+8])/3;for(let S=f;S<f+9;S+=3){const C=s[S]-m,y=s[S+1]-p,k=s[S+2]-w;u[d++]=C,u[d++]=y,u[d++]=k,u[d++]=Math.sqrt(C*C+y*y+k*k)}}r.needsUpdate=!0}}const he=`
 varying vec2 vUv;
 uniform highp sampler2D uDepth;
 uniform sampler2D uFilm;
@@ -54,7 +54,7 @@ void main() {
   vec4 paint = texture2D(uFilm, vUv);
   float energy = dot(paint.rgb,vec3(.34,.53,.13))/max(.2,paint.a);
   gl_FragColor = vec4(shadow(light),occlusion(vUv, depth),energy,1.);
-}`,ce=`
+}`,fe=`
 varying vec2 vUv;
 uniform sampler2D uImage;
 uniform vec2 uAxis;
@@ -65,12 +65,12 @@ void main() {
   offset = 3.23076923*uAxis;
   v += .07027027*(texture2D(uImage,vUv-offset)+texture2D(uImage,vUv+offset));
   gl_FragColor = v;
-}`;function U(n,r,e){return new A({name:"Diffusion",vertexShader:n,fragmentShader:r,uniforms:e,depthWrite:!1,depthTest:!1,blending:j,toneMapped:!1})}class he{result=new L(1,1,{depthBuffer:!1});buffer=new L(1,1,{depthBuffer:!1});axis=new D;pixel=new D;target=new M;constructor(r,e,t,a){this.estimate=U(r,ue,{...e,uDepth:{value:a.depthTexture},uFilm:{value:a.texture},uTarget:{value:this.target},uSpan:{value:t},uPixel:{value:this.pixel}}),this.blur=U(r,ce,{uImage:{value:null},uAxis:{value:this.axis}})}resize(r,e){this.pixel.set(1/r,1/e);const t=Math.ceil(r*.38),a=Math.ceil(e*.38);this.result.setSize(t,a),this.buffer.setSize(t,a)}draw(r,e,t,a,o){this.target.copy(o.target);const i=a.material;try{a.material=this.estimate,r.setRenderTarget(this.result),r.render(e,t),a.material=this.blur;const c=Math.min(2.7,Math.max(.96,.00245*this.result.height/o.height));for(const s of[!0,!1])this.axis.set(s?c/this.result.width:0,s?0:c/this.result.height),this.blur.uniforms.uImage.value=(s?this.result:this.buffer).texture,this.blur.uniformsNeedUpdate=!0,r.setRenderTarget(s?this.buffer:this.result),r.render(e,t)}finally{a.material=i}}dispose(){this.result.dispose(),this.buffer.dispose(),this.estimate.dispose(),this.blur.dispose()}}const I=`
+}`;function U(l,i,e){return new R({name:"Diffusion",vertexShader:l,fragmentShader:i,uniforms:e,depthWrite:!1,depthTest:!1,blending:A,toneMapped:!1})}class de{result=new L(1,1,{depthBuffer:!1});buffer=new L(1,1,{depthBuffer:!1});axis=new D;pixel=new D;target=new P;constructor(i,e,t,a){this.estimate=U(i,he,{...e,uDepth:{value:a.depthTexture},uFilm:{value:a.texture},uTarget:{value:this.target},uSpan:{value:t},uPixel:{value:this.pixel}}),this.blur=U(i,fe,{uImage:{value:null},uAxis:{value:this.axis}})}resize(i,e){this.pixel.set(1/i,1/e);const t=Math.ceil(i*.38),a=Math.ceil(e*.38);this.result.setSize(t,a),this.buffer.setSize(t,a)}draw(i,e,t,a,o){this.target.copy(o.target);const r=a.material;try{a.material=this.estimate,i.setRenderTarget(this.result),i.render(e,t),a.material=this.blur;const c=Math.min(2.7,Math.max(.96,.00245*this.result.height/o.height));for(const n of[!0,!1])this.axis.set(n?c/this.result.width:0,n?0:c/this.result.height),this.blur.uniforms.uImage.value=(n?this.result:this.buffer).texture,this.blur.uniformsNeedUpdate=!0,i.setRenderTarget(n?this.buffer:this.result),i.render(e,t)}finally{a.material=r}}dispose(){this.result.dispose(),this.buffer.dispose(),this.estimate.dispose(),this.blur.dispose()}}const j=`
 varying vec2 vUv;
 void main() {
   vUv = position.xy * .5 + .5;
   gl_Position = vec4(position.xy, 0., 1.);
-}`,de=`
+}`,ve=`
 varying vec2 vUv;
 uniform sampler2D uFilm;
 uniform sampler2D uLight;
@@ -132,27 +132,15 @@ void main() {
     if (darkTwill > .01 && factors.y > .021) {
       float broad = smoothstep(.092,.63,factors.y);
       float crisp = underfold() * smoothstep(.021,.157,factors.y);
-      fold = darkTwill * (.284*broad + .274*crisp);
+      float suit = smoothstep(.154,.235,actor.b-actor.r);
+      fold = darkTwill * (.284*broad + .274*crisp)*(1.-.54*suit);
     }
     vec3 loss = (factors.x*castShadow + factors.y*ao)*(1.-.56*enamel);
     actor *= 1. - min(vec3(.89),loss + fold);
   }
   float floorAlpha = (1. - sampleColor.a) * contact(vUv);
   gl_FragColor = vec4(actor + vec3(.144,.109,.093)*floorAlpha,sampleColor.a+floorAlpha);
-}`,V=()=>Array.from({length:7},()=>new M);function fe(n,r,e){let t=1/0;for(const{area:a,side:o,mesh:i}of n){if(o!==r||!i.visible||a!=="sole"&&a!=="shoe")continue;const c=i.geometry.boundingBox;c&&(t=Math.min(t,c.min.z))}return Number.isFinite(t)?t:e.z-.1}class me{camera=new O;scene=new _;quad=new E;centres=V();conics=V();span=new D;constructor(r,e){this.frame=new L(1,1,{samples:r,depthTexture:new N(1,1),generateMipmaps:!1}),this.frame.texture.name="Film",this.frame.depthTexture.name="Camera depth",this.illumination=new he(I,e,this.span,this.frame),this.material=new A({name:"Contact",vertexShader:I,fragmentShader:de,uniforms:{uFilm:{value:this.frame.texture},uLight:{value:this.illumination.result.texture},uDepth:{value:this.frame.depthTexture},uSpan:{value:this.span},uPitch:{value:0},uCentre:{value:this.centres},uConic:{value:this.conics}},blending:j,depthTest:!1,depthWrite:!1,toneMapped:!1}),this.quad.setAttribute("position",new R(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));const t=new G(this.quad,this.material);t.frustumCulled=!1,this.final=t,this.scene.add(t)}resize(r,e){this.frame.setSize(r,e),this.illumination.resize(r,e)}project(r,e,t,a,o,i,c,s,l,u){const{right:h,up:d,target:m,width:v,height:p}=e,w=.5+((t-m.x)*h.x+(a-m.y)*h.y)/v,S=.5+((t-m.x)*d.x+(a-m.y)*d.y-m.z*d.z)/p;this.centres[r].set(w,S,u);const z=(o*h.x+i*h.y)*c,y=(o*d.x+i*d.y)*c,k=(o*h.y-i*h.x)*s,P=(o*d.y-i*d.x)*s,f=l*l+.57*(p/this.frame.height)**2,x=(z*z+k*k+f)/(v*v),F=(y*y+P*P+f)/(p*p),C=(z*y+k*P)/(v*p),b=Math.max(1e-16,x*F-C*C);this.conics[r].set(.5*F/b,-C/b,.5*x/b)}projectFeet(r,{points:e},t){let a=0,o=0,i=0,c=0;for(const d of["L","R"]){const m=e["foot."+d],v=e["toe."+d];let p=v.x-m.x,w=v.y-m.y;const S=Math.max(.001,Math.hypot(p,w));p/=S,w/=S;const z=Math.max(0,fe(t,d,m)),y=Math.exp(-Math.min(z,.8)*65),k=(P,f,x,F,C)=>{this.project(c++,r,m.x+p*P,m.y+w*P,p,w,f,x,F,C*y)};k(-.018,.035,.025,.0035,.54),k(.121,.051,.035,.0033,.56),k(.064,.122,.066,.015,.192),o+=y*(m.x+.058*p),i+=y*(m.y+.058*w),a+=y}const s=1/Math.max(1e-4,a),l=e["foot.L"],u=e["foot.R"],h=Math.min(.58,.29+Math.hypot(l.x-u.x,l.y-u.y)*.16);this.project(6,r,o*s,i*s,1,0,h,.195,.044,Math.min(.142,a*.141))}resolve(r,e,t,a){this.span.set(e.width,e.height),this.material.uniforms.uPitch.value=e.towards.z,this.projectFeet(e,t,a),this.illumination.draw(r,this.scene,this.camera,this.final,e),r.setRenderTarget(null),r.render(this.scene,this.camera)}dispose(){this.frame.dispose(),this.illumination.dispose(),this.quad.dispose(),this.material.dispose()}}class ve{camera=new $(-1,1,1,-1,Z,ee);blocker=new Y({colorWrite:!1,side:W});target=new M;right=new M;up=new M;constructor(r,e){this.camera.layers.set(1),this.light=r,this.buffer=new L(e,e,{depthTexture:new N(e,e),generateMipmaps:!1}),this.buffer.depthTexture.name="Northlight",r.uShadow.value=this.buffer.depthTexture,r.uShadowScale.value.x=1/e}draw(r,e,t,a){const o=this.light,{points:i}=a,{right:c,up:s,towards:l,view:u}=t;o.uView.value.copy(l),o.uRight.value.copy(c),o.uUp.value.copy(s),o.uHead.value.copy(i.head),o.uCrown.value.copy(i.up),o.uFunnel.value=a.funnel??0,o.uLeft.value.crossVectors(i.up,i.forward).normalize(),o.uClosed.value.set(a.blinkL,a.blinkR);const h=(p,w,S,z,y)=>p.set(0,0,y).addScaledVector(c,w).addScaledVector(s,S).addScaledVector(l,z).normalize(),d=h(o.uKey.value,.49,.48,1.03,.15);h(o.uFill.value,-.68,.24,.58,.07),h(o.uRim.value,.67,.49,-.37,.12);const{target:m}=this;let v;switch(u.focus){case"head":m.copy(i.head),v=.85;break;case"bust":m.copy(i.head).addScaledVector(s,-.28),v=1.49;break;case"hand.L":case"hand.R":m.copy(i[u.focus]),v=.72;break;default:m.copy(i.head).lerp(i["foot.L"],.25).lerp(i["foot.R"],.25),v=2.76}this.right.crossVectors(s,d).normalize(),this.up.crossVectors(d,this.right),te(this.camera,m,this.right,this.up,d,v,v),o.uShadowScale.value.y=v,o.uLightMatrix.value.multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse),r.setRenderTarget(this.buffer),e.overrideMaterial=this.blocker;try{r.render(e,this.camera)}finally{e.overrideMaterial=null}}dispose(){this.blocker.dispose(),this.buffer.dispose()}}function pe(n){const{min:r,max:e}=n.boundingBox,t=n.attributes.position.array,a=new Float32Array(t.length);for(let o=0;o<t.length;o+=3)a[o]=(2*t[o]-r.x-e.x)/(e.x-r.x),a[o+1]=(2*t[o+2]-r.z-e.z)/(e.z-r.z);n.setAttribute("cloth",new R(a,3))}function ge(n,r){const e=n.geometry,t=e.attributes.color.array,a=e.index.array,o=[],i=[],c=h=>t[3*h]===251&&t[3*h+1]===253&&t[3*h+2]===255;for(let h=0;h<a.length;h+=3){const d=a[h],m=a[h+1],v=a[h+2];(c(d)&&c(m)&&c(v)?i:o).push(d,m,v)}if(!i.length||!o.length)return;e.setIndex(o.concat(i)),e.setDrawRange(0,o.length);const s=new E;s.setIndex(i),s.setAttribute("position",e.attributes.position),s.setAttribute("normal",e.attributes.normal);const l=new A({name:"Sapphire",uniforms:r,side:q,transparent:!0,depthWrite:!1,toneMapped:!1,blending:H,vertexShader:`
-      varying vec3 n;
-      void main() {
-        n = normal;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
-      }`,fragmentShader:`
-      varying vec3 n;
-      uniform vec3 uKey, uView;
-      void main() {
-        vec3 normal = normalize(n);
-        float grazing = 1. - clamp(dot(normal,uView),0.,1.);
-        float glint = pow(max(0.,dot(reflect(-uView,normal),uKey)),18.);
-        gl_FragColor = vec4(.91,.966,1.,.044 + .073*glint + .105*pow(grazing,4.));
-      }`}),u=new G(s,l);u.name="Sapphire",u.frustumCulled=!1,n.add(u),n.material.addEventListener("dispose",()=>{n.remove(u),s.dispose(),l.dispose()})}const B={head:1,ear:2,hand:3,foot:3,nail:4,sclera:5,iris:6,lash:7,brow:7,lid:8,teeth:9,tongue:21,mouth:10,crown:11,fringe:11,ponytail:11,tie:12,yoga:13,coat:14,pants:14,top:14,lining:14,form:14,shoe:15,sole:16,watch:17,button:18,pin:19,detail:20},xe=`
+}`,I=()=>Array.from({length:7},()=>new P);function me(l,i,e){let t=1/0;for(const{area:a,side:o,mesh:r}of l){if(o!==i||!r.visible||a!=="sole"&&a!=="shoe")continue;const c=r.geometry.boundingBox;c&&(t=Math.min(t,c.min.z))}return Number.isFinite(t)?t:e.z-.1}class pe{camera=new W;scene=new N;quad=new H;centres=I();conics=I();span=new D;constructor(i,e){this.frame=new L(1,1,{samples:i,depthTexture:new _(1,1),generateMipmaps:!1}),this.frame.texture.name="Film",this.frame.depthTexture.name="Camera depth",this.illumination=new de(j,e,this.span,this.frame),this.material=new R({name:"Contact",vertexShader:j,fragmentShader:ve,uniforms:{uFilm:{value:this.frame.texture},uLight:{value:this.illumination.result.texture},uDepth:{value:this.frame.depthTexture},uSpan:{value:this.span},uPitch:{value:0},uCentre:{value:this.centres},uConic:{value:this.conics}},blending:A,depthTest:!1,depthWrite:!1,toneMapped:!1}),this.quad.setAttribute("position",new B(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));const t=new q(this.quad,this.material);t.frustumCulled=!1,this.final=t,this.scene.add(t)}resize(i,e){this.frame.setSize(i,e),this.illumination.resize(i,e)}project(i,e,t,a,o,r,c,n,s,u){const{right:v,up:f,target:d,width:m,height:p}=e,w=.5+((t-d.x)*v.x+(a-d.y)*v.y)/m,S=.5+((t-d.x)*f.x+(a-d.y)*f.y-d.z*f.z)/p;this.centres[i].set(w,S,u);const C=(o*v.x+r*v.y)*c,y=(o*f.x+r*f.y)*c,k=(o*v.y-r*v.x)*n,T=(o*f.y-r*f.x)*n,h=s*s+.57*(p/this.frame.height)**2,x=(C*C+k*k+h)/(m*m),z=(y*y+T*T+h)/(p*p),M=(C*y+k*T)/(m*p),b=Math.max(1e-16,x*z-M*M);this.conics[i].set(.5*z/b,-M/b,.5*x/b)}projectFeet(i,{points:e},t){let a=0,o=0,r=0,c=0;for(const f of["L","R"]){const d=e["foot."+f],m=e["toe."+f];let p=m.x-d.x,w=m.y-d.y;const S=Math.max(.001,Math.hypot(p,w));p/=S,w/=S;const C=Math.max(0,me(t,f,d)),y=Math.exp(-Math.min(C,.8)*65),k=(T,h,x,z,M)=>{this.project(c++,i,d.x+p*T,d.y+w*T,p,w,h,x,z,M*y)};k(-.018,.035,.025,.0035,.54),k(.121,.051,.035,.0033,.56),k(.064,.122,.066,.015,.192),o+=y*(d.x+.058*p),r+=y*(d.y+.058*w),a+=y}const n=1/Math.max(1e-4,a),s=e["foot.L"],u=e["foot.R"],v=Math.min(.58,.29+Math.hypot(s.x-u.x,s.y-u.y)*.16);this.project(6,i,o*n,r*n,1,0,v,.195,.044,Math.min(.142,a*.141))}resolve(i,e,t,a){this.span.set(e.width,e.height),this.material.uniforms.uPitch.value=e.towards.z,this.projectFeet(e,t,a),this.illumination.draw(i,this.scene,this.camera,this.final,e),i.setRenderTarget(null),i.render(this.scene,this.camera)}dispose(){this.frame.dispose(),this.illumination.dispose(),this.quad.dispose(),this.material.dispose()}}class ge{camera=new K(-1,1,1,-1,Z,ee);blocker=new O({colorWrite:!1,side:E});target=new P;right=new P;up=new P;constructor(i,e){this.camera.layers.set(1),this.light=i,this.buffer=new L(e,e,{depthTexture:new _(e,e),generateMipmaps:!1}),this.buffer.depthTexture.name="Northlight",i.uShadow.value=this.buffer.depthTexture,i.uShadowScale.value.x=1/e}draw(i,e,t,a){const o=this.light,{points:r}=a,{right:c,up:n,towards:s,view:u}=t;o.uView.value.copy(s),o.uRight.value.copy(c),o.uUp.value.copy(n),o.uHead.value.copy(r.head),o.uCrown.value.copy(r.up),o.uFunnel.value=a.funnel??0,o.uLeft.value.crossVectors(r.up,r.forward).normalize(),o.uClosed.value.set(a.blinkL,a.blinkR);const v=(p,w,S,C,y)=>p.set(0,0,y).addScaledVector(c,w).addScaledVector(n,S).addScaledVector(s,C).normalize(),f=v(o.uKey.value,.49,.48,1.03,.15);v(o.uFill.value,-.68,.24,.58,.07),v(o.uRim.value,.67,.49,-.37,.12);const{target:d}=this;let m;switch(u.focus){case"head":d.copy(r.head),m=.85;break;case"bust":d.copy(r.head).addScaledVector(n,-.28),m=1.49;break;case"hand.L":case"hand.R":d.copy(r[u.focus]),m=.72;break;default:d.copy(r.head).lerp(r["foot.L"],.25).lerp(r["foot.R"],.25),m=2.76}this.right.crossVectors(n,f).normalize(),this.up.crossVectors(f,this.right),te(this.camera,d,this.right,this.up,f,m,m),o.uShadowScale.value.y=m,o.uLightMatrix.value.multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse),i.setRenderTarget(this.buffer),e.overrideMaterial=this.blocker;try{i.render(e,this.camera)}finally{e.overrideMaterial=null}}dispose(){this.blocker.dispose(),this.buffer.dispose()}}const V={head:1,ear:2,hand:3,foot:3,nail:4,sclera:5,iris:6,lash:7,brow:7,lid:8,teeth:9,tongue:21,mouth:10,crown:11,fringe:11,ponytail:11,tie:12,yoga:13,coat:14,pants:14,top:14,lining:14,form:14,shoe:15,sole:16,watch:17,button:18,pin:19,detail:20},xe=`
 attribute vec3 lidColor;
 attribute vec3 cloth;
 attribute vec3 cut;
@@ -248,7 +236,7 @@ float wave(float phase) {
   return sin(phase) * (1. - smoothstep(.77, 3.6, fwidth(phase)));
 }
 
-${oe}
+${re}
 
 vec3 hairLight(vec3 pigment, vec3 normal, vec3 halfDir, float gloss) {
   #ifdef FINE_FIBRE
@@ -301,6 +289,8 @@ vec3 fabric(vec3 pigment, bool yoga) {
     float seam = max(max(valley.x,valley.y),valley.z);
     modulation += (.11 + .04 * sin(p.z + .26 * p.x)) * edge - .32 * seam;
   }
+  if (!yoga && pigment.r > .75)
+    return pigment * vec3(1.009,1.014,1.027) * (1. + .22*modulation);
   return pigment * (1. + modulation);
 }
 
@@ -357,9 +347,11 @@ void main() {
     }
     // Restore room for mobile lighting where the clavicles already
     // carry a broad baked highlight. Preserve the underlying folds.
-    float neck = uSurface == 1 ? sat(vCut.z) : 0.;
+    float stem = uSurface == 1 ? sat(vCut.z) : 0.;
+    float neck = smoothstep(.29,.8,stem);
     float baked = smoothstep(.652,.824,pigment.g);
-    pigment = mix(pigment,vec3(.911,.671,.531),neck*(.08 + .74*baked));
+    float throatTone = smoothstep(.012,.28,stem) * (1.-.34*smoothstep(.54,.94,stem));
+    pigment = mix(pigment,vec3(.933,.697,.554),throatTone*(.02+.90*baked));
     float scatter = uSurface == 2 ? .145 : .088;
     vec3 glow = vec3(.80,.48,.31) * (scatter * rim + .033 * grazing);
     float bright = uSurface == 1 ? .46 : .64;
@@ -373,7 +365,7 @@ void main() {
       float lip = max(.49*vStitch.z,rose * pin(vTexture.x,.54,.134) * pin(vTexture.y,.244,.049));
       float wet = pow(sat(dot(n,halfDir)),69.);
       rgb += vec3(1.,.92,.91) * lip * (.124*wet + .026*sheen);
-      rgb += vec3(.027,.016,.014) * lip;
+      rgb += vec3(.04,.021,.016) * lip;
       rgb += vec3(.0,.008,.016) * (1. - neck);
       rgb += vec3(.026,.039,.044) * sat(-n.z) * (1. - neck);
       // Broad falloff under the cheekbone, attached to the side plane
@@ -382,7 +374,7 @@ void main() {
       float lateral = smoothstep(.025,.059,abs(dot(vPos-uHead,uLeft)));
       float front = dot(vPos-uHead,forward);
       float plane = smoothstep(.035,.078,front)*smoothstep(-.081,-.009,level);
-      rgb += pigment*vec3(.018,.014,.006)*plane;
+      rgb += pigment*vec3(.026,.021,.012)*plane;
       float hollow = 1. - .84*smoothstep(.017,.058,front);
       hollow += .44*(1.-smoothstep(-.035,-.002,front));
       float jaw = lateral*hollow*(1.-smoothstep(-.047,.006,level))*smoothstep(-.13,-.105,level);
@@ -391,7 +383,7 @@ void main() {
     if (uSurface == 1 || uSurface == 2) {
       float earLight = sign(dot(vPos-uHead,uLeft))*dot(uKey,uLeft);
       float shade = .287 - .222*smoothstep(.43,.82,earLight);
-      float canopy = uGroom*vStitch.x*(uSurface == 1 ? .118 : shade);
+      float canopy = uGroom*vStitch.x*(uSurface == 1 ? .092 : shade);
       rgb *= 1. - vec3(1.,.868,.717)*canopy;
       // As the head turns away, the frontal bank becomes a soft bounce
       // on the jawline. The nape stays sheltered beneath the tied hair.
@@ -402,15 +394,20 @@ void main() {
       float edge = smoothstep(.16,.85,abs(dot(n,uRight)));
       float rimLight = uSurface == 2 ? .066 : opening*(.072+.101*edge);
       float shelter = (1.-opening) * (1.-smoothstep(-.064,-.019,depth));
-      rgb *= 1. - uGroom*backlight*shelter*vec3(.145,.135,.116);
+      rgb *= 1. - uGroom*backlight*shelter*vec3(.157,.146,.124);
       // Match the head-relative lighting used by the WebGPU renderer.
       float nape = (1.-smoothstep(-.035,.046,depth))*uGroom;
       float lateralNeck = smoothstep(.012,.042,side)*(1.-smoothstep(.03,.077,depth));
       float jawShade = uGroom*neck*lateralNeck;
-      rgb *= 1. - vec3(.036,.033,.027)*jawShade;
+      rgb *= 1. - vec3(.045,.036,.029)*jawShade;
       float falloff = neck*(.06+.68*nape)*(.43+.57*backlight);
       rgb *= 1. - vec3(.107,.103,.080)*falloff;
       float level = dot(vPos-uHead,uCrown);
+      float occipital = 1.-smoothstep(-.021,.084,depth);
+      float drape = smoothstep(-.086,-.018,level);
+      float cover = mix(.009,.036,occipital)*(1.-.37*drape);
+      rgb *= 1. - vec3(.82,.46,.14)*neck*cover;
+      if (uSurface == 2) rgb *= vec3(.985,.983,.985);
       float throat = max(neck,1.-smoothstep(-.114,-.064,level));
       rgb += vec3(.97,1.,1.04)*rimLight*backlight*(.57-.65*throat+.18*throat*throat);
       float softbox = smoothstep(.01,.86,-dot(forward,uKey));
@@ -438,7 +435,8 @@ void main() {
     rgb = lit + vec3(.098,.089,.087) * rim;
     rgb += vec3(.041,.039,.04) * grazing + vec3(.005,.008,.011);
     float side = 1.-abs(dot(forward,uView));
-    rgb *= 1. - vec3(.095,.092,.081)*backlight - vec3(.076,.072,.062)*side;
+    rgb *= 1. - vec3(.12,.117,.101)*backlight - vec3(.094,.088,.071)*side;
+    rgb += vec3(.004,.005,.007)*(1.-side)*(1.-backlight);
   } else if (uSurface == 13 || uSurface == 14) {
     vec3 dye;
     if (uPattern == 6) dye = suiting(pigment);
@@ -450,6 +448,12 @@ void main() {
     vec3 edge = vec3(.056,.060,.064) * rim + vec3(.025,.027,.031) * grazing;
     float lining = uPattern == 1 || uPattern == 2 || uPattern == 4 ? vCut.y : 0.;
     rgb += (edge + .021*sheen) * (1. - .75*lining);
+    if (uSurface == 14 && (uPattern == 1 || uPattern == 3)) {
+      vec3 radial = vThread - vec3(113.55,1601.39,-127.9);
+      float light = 1. / (1.+dot(radial,radial)/182.);
+      rgb += vec3(.08,.52,.33)*light*light;
+      rgb *= vec3(.955,1.01,1.015);
+    }
     if (uSurface == 13 || (uPattern >= 5 && pigment.r < .32)) {
       vec3 absorption = vec3(4.2,7.6,11.);
       if (uPattern == 5) absorption += vec3(1.4,.9,0.);
@@ -469,21 +473,28 @@ void main() {
     if (pigment.g < .53) rgb = mix(pigment*(.51 + .29*ambient),rgb,.19);
   } else if (uSurface == 19) {
     if (pigment.g < .92) {
-      rgb = mix(brushedMetal(n,pigment,ndv),pigment,.4);
+      rgb = mix(brushedMetal(n,pigment,ndv),pigment,.53)+vec3(.001,.068,.062);
     } else {
       float radius = length(vThread.xy);
-      vec3 opal = mix(vec3(.922,.98,1.),vec3(.47,.822,.852),smoothstep(.22,.75,radius));
-      opal = mix(opal,vec3(.245,.643,.668),smoothstep(.7,1.,radius));
-      rgb = opal * (.85 + .15*ambient) + .34*sheen + .15*grazing;
+      float edge = smoothstep(.10,1.21,radius);
+      vec3 opal = mix(vec3(.919,1.036,1.043),vec3(.334,.793,.803),edge);
+      rgb = opal * (.984+.016*ambient) + .16*sheen + .086*grazing;
     }
   } else {
     rgb = pigment * ambient + .025 * grazing + .065 * sheen;
   }
   rgb *= .79 + .21 * smoothstep(.0005,.034,vPos.z);
+  float rear = smoothstep(-.48,.91,n.y);
+  if (uSurface == 3 || uSurface == 4)
+    rgb *= vec3(.945,.965,.976)-vec3(.156,.146,.14)*rear;
+  if (uSurface == 14 && uPattern == 6)
+    rgb *= vec3(.882,.909,.906)-vec3(.041,.039,.039)*rear;
+  if (uSurface == 14 && uPattern >= 1 && uPattern <= 4)
+    rgb *= vec3(.972,.997,.985)-vec3(.178,.126,.133)*rear;
   float alpha = 1.;
   #ifdef FINE_FIBRE
     alpha = clamp(vCoverage,0.,1.);
   #endif
   gl_FragColor = vec4(clamp(rgb,0.,1.),alpha);
-}`;function ye(){return{uGroom:{value:0},uCrown:{value:new M},uFunnel:{value:0},uYarn:{value:ae()},uFootprint:{value:0},uRight:{value:new M},uUp:{value:new M},uView:{value:new M},uHead:{value:new M},uLeft:{value:new M},uClosed:{value:new D},uKey:{value:new M},uFill:{value:new M},uRim:{value:new M},uShadow:{value:null},uShadowScale:{value:new D},uLightMatrix:{value:new Q}}}function we(n){const r=n.attributes.uv.array,e=n.attributes.position.array,t=n.index.array,a=[],o=3*Math.max(1,Math.floor(t.length/480));for(let i=0;i<t.length;i+=o){const c=t[i],s=t[i+1],l=Math.hypot(e[c*3]-e[s*3],e[c*3+1]-e[s*3+1],e[c*3+2]-e[s*3+2]),u=Math.hypot(r[c*2]-r[s*2],r[c*2+1]-r[s*2+1]);l>1e-6&&u>1e-7&&a.push(u/l)}return a.sort((i,c)=>i-c),a.length?3950/a[Math.floor(a.length*.64)]:0}function Se(n){const r=n.attributes.cut.clone(),e=n.attributes.mask.clone(),t=n.attributes.position.array;for(let a=0,o=0;a<e.count;++a,o+=3){const i=Math.min(1,Math.max(0,(1.427-t[o+2])/.035));if(r.array[o+2]=i*i*(3-2*i),!e.array[a])continue;const c=Math.min(1,Math.max(0,(Math.abs(t[o])-.016)/.03)),s=1.436+.018*c*c*(3-2*c),l=Math.min(1,Math.max(0,(t[o+2]-s)/.015));e.array[a]*=l*l*(3-2*l)}n.setAttribute("cut",r),n.setAttribute("mask",e)}function ke(n,r){const{mesh:e,area:t,map:a}=n;t==="head"&&Se(e.geometry),n.id==="p64"&&pe(e.geometry);const o=!!e.geometry.attributes.radial,i=new A({defines:o?{FINE_FIBRE:1}:{},name:"Satin · "+t,vertexShader:xe,fragmentShader:be,uniforms:{...r,uAtlas:{value:a},uPaint:{value:a&&e.geometry.attributes.mask?1:0},uPattern:{value:re(n)},uWeave:{value:B[t]===14?we(e.geometry):0},uLid:{value:e.geometry.attributes.lidColor?1:0},uSurface:{value:B[t]??20}},vertexColors:!0,side:o||n.id==="p26"?q:W,transparent:o,depthWrite:!o,blending:o?H:j,toneMapped:!1});return Object.assign(i.defaultAttributeValues,{mask:[0],lidColor:[0,0,0],cloth:[0,0,0],cut:[0,0,0],stitch:[0,0,0]}),!o&&!["lash","brow","lid","mouth","tongue","teeth","iris","sclera"].includes(t)&&!["p40","p41","p42","p44","p46"].includes(n.id)&&e.layers.enable(1),e.material=i,n.id==="p91"&&ge(e,r),e.frustumCulled=!0,i}function ze(n){const r=n.getContext("webgl2",{alpha:!0,antialias:!1,depth:!1,stencil:!1,powerPreference:"high-performance",premultipliedAlpha:!0,preserveDrawingBuffer:!0});if(!r)throw new Error("無法啟動 3D 舞台，請使用支援 WebGL 2 的瀏覽器並開啟硬體加速。");const e=new X({canvas:n,context:r,alpha:!0});return e.setClearColor(0,0),e.debug.onShaderError=(t,a,o,i)=>{const c=[t.getProgramInfoLog(a),t.getShaderInfoLog(o),t.getShaderInfoLog(i)];throw new Error("3D 材質載入失敗。"+c.filter(Boolean).join(`
-`))},e}async function Pe(n,r){let e,t,a,o,i=!1,c=!1,s=0;const l=new _,u=new ie,h=ye(),d=new Set,m=new Map,v=se(),p=[],w=window.matchMedia("(pointer: coarse)").matches,S=()=>{c=!0},z=()=>{c=!1,u.dirty=!0};function y(){if(!i){i=!0,n.removeEventListener("webglcontextlost",S),n.removeEventListener("webglcontextrestored",z),t?.dispose();for(const f of d)f.dispose();d.clear(),h.uYarn.value.dispose(),m.clear(),p.length=0,l.clear(),a?.dispose(),o?.dispose(),e?.dispose()}}let k=r.quality||"auto";function P(f,x,F=1){if(i||f<1||x<1)return;const C=k==="detail"?w?28e5:55e5:w?17e5:315e4,b=Math.min(Math.max(F,k==="detail"?2.65:2),Math.sqrt(C/(f*x)),4096/Math.max(f,x)),g=Math.max(1,Math.round(f*b)),T=Math.max(1,Math.round(x*b));(g!==n.width||T!==n.height||a.frame.width!==g||a.frame.height!==T)&&(e.setSize(g,T,!1),a.resize(g,T)),u.resize(f,x)}try{e=ze(n),n.addEventListener("webglcontextlost",S),n.addEventListener("webglcontextrestored",z),o=new ve(h,w?1024:1536),a=new me(Math.min(e.capabilities.maxSamples,w?2:4),h),t=await ne(r,f=>{if(i)return;v(f);const x=le(f);x&&m.set(f.mesh,x);const F=ke(f,h);f.area==="head"&&p.push({surface:f,material:F,texture:null}),d.add(F)}),l.add(t.group),P(n.clientWidth||n.width,n.clientHeight||n.height,window.devicePixelRatio)}catch(f){throw y(),f}return{get controls(){return t?.controls},setQuality(f){k=f,u.dirty=!0},setCamera(f){u.setCamera(f)},async setActor(f){if(i)return;const x=++s;try{if(await t.setActor(f),i||x!==s)return;u.setActor(f)}catch(F){if(!i&&x===s)throw F}},resize:P,blink(f="LR"){i||(t.blink(f),u.dirty=!0)},render(f,x,F){if(i||c)return;const C=t.update(f,x,F);for(const b of p){const{surface:g,material:T}=b;g.map!==b.texture&&(b.texture=g.map,g.map&&(g.map.anisotropy=Math.min(8,e.capabilities.getMaxAnisotropy()),g.map.needsUpdate=!0),T.uniforms.uAtlas.value=g.map,T.uniforms.uPaint.value=g.map?1:0,u.dirty=!0)}if(!(!C||!C.moved&&!u.dirty)){for(const{mesh:b}of t.surfaces){const g=b.geometry;b.visible&&g.boundingBox&&(C.moved||!g.boundingSphere)&&g.boundingBox.getBoundingSphere(g.boundingSphere||=new J)}u.fit(t.surfaces,C),h.uGroom.value=t.surfaces.some(b=>b.area==="crown"&&b.mesh.visible)?1:0,h.uFootprint.value=.88*u.height/a.frame.height;for(const[b,g]of m)b.visible&&g();o.draw(e,l,u,C),e.setRenderTarget(a.frame),e.render(l,u.camera),a.resolve(e,u,C,t.surfaces)}},dispose:y}}export{Pe as createStage};
+}`;function ye(){return{uGroom:{value:0},uCrown:{value:new P},uFunnel:{value:0},uYarn:{value:ae()},uFootprint:{value:0},uRight:{value:new P},uUp:{value:new P},uView:{value:new P},uHead:{value:new P},uLeft:{value:new P},uClosed:{value:new D},uKey:{value:new P},uFill:{value:new P},uRim:{value:new P},uShadow:{value:null},uShadowScale:{value:new D},uLightMatrix:{value:new $}}}function we(l){const i=l.attributes.uv.array,e=l.attributes.position.array,t=l.index.array,a=[],o=3*Math.max(1,Math.floor(t.length/480));for(let r=0;r<t.length;r+=o){const c=t[r],n=t[r+1],s=Math.hypot(e[c*3]-e[n*3],e[c*3+1]-e[n*3+1],e[c*3+2]-e[n*3+2]),u=Math.hypot(i[c*2]-i[n*2],i[c*2+1]-i[n*2+1]);s>1e-6&&u>1e-7&&a.push(u/s)}return a.sort((r,c)=>r-c),a.length?3950/a[Math.floor(a.length*.64)]:0}function Se(l){const i=l.attributes.cut.clone(),e=l.attributes.mask.clone(),t=l.attributes.position.array;for(let a=0,o=0;a<e.count;++a,o+=3){const r=Math.min(1,Math.max(0,(1.463-t[o+2])/.1));if(i.array[o+2]=r*r*(3-2*r),!e.array[a])continue;const c=Math.min(1,Math.max(0,(Math.abs(t[o])-.016)/.03)),n=1.436+.018*c*c*(3-2*c),s=Math.min(1,Math.max(0,(t[o+2]-n)/.015));e.array[a]*=s*s*(3-2*s)}l.setAttribute("cut",i),l.setAttribute("mask",e)}function ke(l,i){const{mesh:e,area:t,map:a}=l;t==="head"&&Se(e.geometry),l.id==="p64"&&oe(e.geometry);const o=!!e.geometry.attributes.radial,r=new R({defines:o?{FINE_FIBRE:1}:{},name:"Satin · "+t,vertexShader:xe,fragmentShader:be,uniforms:{...i,uAtlas:{value:a},uPaint:{value:a&&e.geometry.attributes.mask?1:0},uPattern:{value:ie(l)},uWeave:{value:V[t]===14?we(e.geometry):0},uLid:{value:e.geometry.attributes.lidColor?1:0},uSurface:{value:V[t]??20}},vertexColors:!0,side:o||l.id==="p26"?Q:E,transparent:o,depthWrite:!o,blending:o?Y:A,toneMapped:!1});return Object.assign(r.defaultAttributeValues,{mask:[0],lidColor:[0,0,0],cloth:[0,0,0],cut:[0,0,0],stitch:[0,0,0]}),!o&&!["lash","brow","lid","mouth","tongue","teeth","iris","sclera"].includes(t)&&!["p40","p41","p42","p44","p46"].includes(l.id)&&e.layers.enable(1),e.material=r,l.id==="p91"&&se(e,i),e.frustumCulled=!0,r}function Ce(l){const i=l.getContext("webgl2",{alpha:!0,antialias:!1,depth:!1,stencil:!1,powerPreference:"high-performance",premultipliedAlpha:!0,preserveDrawingBuffer:!0});if(!i)throw new Error("無法啟動 3D 舞台，請使用支援 WebGL 2 的瀏覽器並開啟硬體加速。");const e=new X({canvas:l,context:i,alpha:!0});return e.setClearColor(0,0),e.debug.onShaderError=(t,a,o,r)=>{const c=[t.getProgramInfoLog(a),t.getShaderInfoLog(o),t.getShaderInfoLog(r)];throw new Error("3D 材質載入失敗。"+c.filter(Boolean).join(`
+`))},e}async function Te(l,i){let e,t,a,o,r=!1,c=!1,n=0;const s=new N,u=new ne,v=ye(),f=new Set,d=new Map,m=ue(),p=[],w=window.matchMedia("(pointer: coarse)").matches,S=()=>{c=!0},C=()=>{c=!1,u.dirty=!0};function y(){if(!r){r=!0,l.removeEventListener("webglcontextlost",S),l.removeEventListener("webglcontextrestored",C),t?.dispose();for(const h of f)h.dispose();f.clear(),v.uYarn.value.dispose(),d.clear(),p.length=0,s.clear(),a?.dispose(),o?.dispose(),e?.dispose()}}let k=i.quality||"auto";function T(h,x,z=1){if(r||h<1||x<1)return;const M=k==="detail"?w?28e5:55e5:w?17e5:315e4,b=Math.min(Math.max(z,k==="detail"?2.65:2),Math.sqrt(M/(h*x)),4096/Math.max(h,x)),g=Math.max(1,Math.round(h*b)),F=Math.max(1,Math.round(x*b));(g!==l.width||F!==l.height||a.frame.width!==g||a.frame.height!==F)&&(e.setSize(g,F,!1),a.resize(g,F)),u.resize(h,x)}try{e=Ce(l),l.addEventListener("webglcontextlost",S),l.addEventListener("webglcontextrestored",C),o=new ge(v,w?1024:1536),a=new pe(Math.min(e.capabilities.maxSamples,w?2:4),v),t=await le(i,h=>{if(r)return;m(h);const x=ce(h);x&&d.set(h.mesh,x);const z=ke(h,v);h.area==="head"&&p.push({surface:h,material:z,texture:null}),f.add(z)}),s.add(t.group),T(l.clientWidth||l.width,l.clientHeight||l.height,window.devicePixelRatio)}catch(h){throw y(),h}return{get controls(){return t?.controls},setQuality(h){k=h,u.dirty=!0},setCamera(h){u.setCamera(h)},async setActor(h){if(r)return;const x=++n;try{if(await t.setActor(h),r||x!==n)return;u.setActor(h)}catch(z){if(!r&&x===n)throw z}},resize:T,blink(h="LR"){r||(t.blink(h),u.dirty=!0)},render(h,x,z){if(r||c)return;const M=t.update(h,x,z);for(const b of p){const{surface:g,material:F}=b;g.map!==b.texture&&(b.texture=g.map,g.map&&(g.map.anisotropy=Math.min(8,e.capabilities.getMaxAnisotropy()),g.map.needsUpdate=!0),F.uniforms.uAtlas.value=g.map,F.uniforms.uPaint.value=g.map?1:0,u.dirty=!0)}if(!(!M||!M.moved&&!u.dirty)){for(const{mesh:b}of t.surfaces){const g=b.geometry;b.visible&&g.boundingBox&&(M.moved||!g.boundingSphere)&&g.boundingBox.getBoundingSphere(g.boundingSphere||=new J)}u.fit(t.surfaces,M),v.uGroom.value=t.surfaces.some(b=>b.area==="crown"&&b.mesh.visible)?1:0,v.uFootprint.value=.88*u.height/a.frame.height;for(const[b,g]of d)b.visible&&g();o.draw(e,s,u,M),e.setRenderTarget(a.frame),e.render(s,u.camera),a.resolve(e,u,M,t.surfaces)}},dispose:y}}export{Te as createStage};
