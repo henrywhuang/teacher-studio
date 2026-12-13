@@ -131,6 +131,9 @@ export async function createStage(canvas, options) {
   }
 
   return {
+    get controls() {
+      return avatar?.controls
+    },
     setQuality(value) {
       quality = value
       shot.dirty = true

@@ -25,6 +25,12 @@ export function viewport(canvas, session) {
       const active = Math.abs(roundYaw(c.yaw - Number(button.dataset.view))) < 0.05
       button.setAttribute('aria-pressed', String(active))
     }
+    for (const button of document.querySelectorAll('[data-portrait-view]')) {
+      const active = !session().spin && c.focus === 'head' &&
+        Math.abs(roundYaw(c.yaw - Number(button.dataset.portraitView))) < 0.05 &&
+        Math.abs(c.pitch - Number(button.dataset.elevation)) < 0.05
+      button.setAttribute('aria-pressed', String(active))
+    }
     for (const el of document.querySelectorAll('[data-focus]'))
       el.setAttribute('aria-pressed', String(el.dataset.focus === c.focus))
     get('spin').setAttribute('aria-pressed', String(session().spin))

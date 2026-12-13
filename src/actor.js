@@ -163,6 +163,10 @@ function facialWeights(s, ac, v) {
     const t = v['Blink.' + side]
     add('Blink.' + side + '@1', t * (2 * t - 1))
     add('Blink.' + side + '@0.5', 4 * t * (1 - t))
+    // The moving lash line must meet the opposing lid throughout a blink.
+    // Each half acts on both the head and the attached eyelashes.
+    const open = (v.LidLift || 0) * (1 - t) ** 2 * clamp(1.35 + 1.9 * v['Brow.' + side], 0, 1)
+    add('LidLift.' + side + '@1', open)
     basis('Brow.' + side, v['Brow.' + side])
     basis('Corner.' + side, v['Corner.' + side])
   }
@@ -470,6 +474,7 @@ export async function createActor(options = {}, onSurface = () => {}) {
     active = { state, packs, groups, manualLips, exercise, key }
     dirty = rebuild = true
   }
+  let controls = {}
   function update(time, elapsed, delta) {
     if (!active || disposed) return null
     const { state: ac, packs: a, groups } = active,
@@ -507,6 +512,7 @@ export async function createActor(options = {}, onSurface = () => {}) {
         t = Math.max(blinkCurve(elapsed - blinkStart[s]), ac.face[b] == null ? timed : 0)
       v[b] = Math.max(v[b], t)
     }
+    controls = v
     const faceChange = changing || dirty || priorL !== v['Blink.L'] || priorR !== v['Blink.R']
     const moved = faceChange || flowing
     const motionChanged = motion && lastFrame !== f
@@ -590,6 +596,9 @@ export async function createActor(options = {}, onSurface = () => {}) {
     cache.clear()
   }
   const api = {
+    get controls() {
+      return controls
+    },
     group,
     surfaces,
     setActor,

@@ -60,6 +60,37 @@ function notice(text) {
   clearTimeout(noticeId)
   noticeId = setTimeout(() => (e.hidden = true), 2300)
 }
+// Display the evaluated pose, including its inherited smile and eye aim.
+// Reading the animation must never author overrides or modify a share link.
+let lastControls = -Infinity
+let readouts = []
+function showControls(now) {
+  if (ui.tab !== 'face' || !stage?.controls || now - lastControls < 80 || waiting) return
+  lastControls = now
+  const live = stage.controls
+  for (const { key, slider, label } of readouts) {
+    const v = live[key]
+    if (!Number.isFinite(v) || state.actor.face[key] != null) continue
+    const [, lo, hi] = ranges[key]
+    const pct = Math.round(100 * clamp(v, lo, hi)) / 100
+    if (+slider.value === pct) continue
+    slider.value = pct
+    slider.style.setProperty('--pct', ((pct - lo) * 100) / (hi - lo) + '%')
+    label.textContent = format(pct, key)
+  }
+  refreshGaze()
+}
+function faceValue(key) {
+  return state.actor.face[key] ?? stage?.controls?.[key] ?? value(state.actor, key)
+}
+function refreshGaze() {
+  const knob = aside.querySelector('.gaze-knob')
+  if (!knob) return
+  const x = (1 + faceValue('GazeX')) * 50 + '%'
+  const y = (1 - faceValue('GazeY')) * 50 + '%'
+  if (knob.style.left !== x) knob.style.left = x
+  if (knob.style.top !== y) knob.style.top = y
+}
 function renderPanel({ keep = true } = {}) {
   const tab = ui.tab
   const old = keep ? aside.scrollTop : ui.pages[tab] || 0
@@ -69,6 +100,15 @@ function renderPanel({ keep = true } = {}) {
     active?.tagName === 'BUTTON' ? [...active.attributes].find((v) => v.name.startsWith('data-')) : null
   aside.setAttribute('aria-labelledby', 'tab-' + tab)
   aside.innerHTML = panel(state, ui)
+  readouts = []
+  if (tab === 'face') {
+    for (const slider of aside.querySelectorAll('[data-param]')) {
+      readouts.push({ key: slider.dataset.param, slider, label: slider.closest('label').querySelector('output') })
+    }
+    lastControls = -Infinity
+    showControls(performance.now())
+    scene.show()
+  }
   aside.scrollTop = old
   if (selector)
     aside
@@ -88,7 +128,10 @@ function openTab(tab, frame = true) {
   }
   if (frame) {
     const c = state.camera
-    if (tab === 'face' && (c.focus !== 'head' || Math.abs(c.yaw) > 65)) scene.reset('head')
+    if (tab === 'face' && c.focus !== 'head') {
+      scene.spin(false)
+      scene.camera({ focus: 'head', zoom: 1, x: 0, y: 0 })
+    }
     else if (tab === 'clothes' && c.focus !== 'body') scene.reset('body', Math.abs(c.yaw) > 90 ? 0 : c.yaw)
     else if (tab === 'hair') scene.reset('bust', Math.abs(c.yaw) < 40 ? 135 : c.yaw)
     else if (tab === 'motion' && ['hand.L', 'hand.R', 'feet'].includes(c.focus)) scene.reset('body')
@@ -464,6 +507,7 @@ function frame(now) {
       if (!waiting) {
         stage.setCamera(scene.tick(dt, media.matches))
         stage.render(state.progress, elapsed, dt)
+        showControls(now)
       }
     }
     raf = requestAnimationFrame(frame)
@@ -542,9 +586,7 @@ function updateParam(name, n) {
     for (const el of aside.querySelectorAll('[data-wind-level]'))
       el.setAttribute('aria-pressed', +el.dataset.windLevel === v)
   if ((name === 'GazeX' || name === 'GazeY') && id('gaze')) {
-    const g = aside.querySelector('.gaze-knob')
-    g.style.left = (1 + value(a, 'GazeX')) * 50 + '%'
-    g.style.top = (1 - value(a, 'GazeY')) * 50 + '%'
+    refreshGaze()
   }
   syncActor()
 }
@@ -583,7 +625,7 @@ aside.addEventListener('keydown', (e) => {
   } else if (box.id === 'compass') updateParam('Heading', state.actor.wind.Heading + sign * 5)
   else {
     const axis = ['ArrowUp', 'ArrowDown'].includes(e.key) ? 'GazeY' : 'GazeX'
-    updateParam(axis, Math.round(100 * value(state.actor, axis) + sign * 10) / 100)
+    updateParam(axis, Math.round(100 * faceValue(axis) + sign * 10) / 100)
   }
 })
 aside.addEventListener('input', (e) => {
@@ -604,6 +646,11 @@ aside.addEventListener('click', (e) => {
   if (d.pose) return choosePose(d.pose)
   if (d.focus) {
     scene.reset(d.focus, state.camera.yaw)
+    return
+  }
+  if (d.portraitView !== undefined) {
+    scene.spin(false)
+    scene.camera({ focus: 'head', yaw: +d.portraitView, pitch: +d.elevation, zoom: 1, x: 0, y: 0 })
     return
   }
   if (d.view !== undefined) {

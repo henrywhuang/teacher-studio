@@ -6,22 +6,22 @@
   },
   {
     "id": "Goddess",
-    "title": "展臂起身　28.4 MB",
+    "title": "展臂起身　29.1 MB",
     "src": "models/Goddess.glb"
   },
   {
     "id": "Warrior",
-    "title": "戰士二式　28.3 MB",
+    "title": "戰士二式　29.2 MB",
     "src": "models/Warrior.glb"
   },
   {
     "id": "WarriorShort",
-    "title": "戰士二式 · 縮步　27.8 MB",
+    "title": "戰士二式 · 縮步　28.6 MB",
     "src": "models/WarriorShort.glb"
   },
   {
     "id": "Chair",
-    "title": "站立伸展　27.8 MB",
+    "title": "站立伸展　28.7 MB",
     "src": "models/Chair.glb"
   }
 ]

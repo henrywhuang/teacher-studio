@@ -70,6 +70,9 @@ export async function createDirect(canvas, options) {
     throw err
   }
   return {
+    get controls() {
+      return actor?.controls
+    },
     resize,
     dispose,
     stats: renderer.stats,

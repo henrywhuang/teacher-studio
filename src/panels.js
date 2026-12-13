@@ -1,4 +1,5 @@
 import { icon } from './icons.js'
+import { headLenses } from './lenses.js'
 import { gestureIcon, garmentIcon, poseIcon } from './art.js'
 import {
   poses,
@@ -129,6 +130,14 @@ function sliders(a, keys) {
 function detail(title, content, key, opened) {
   return `<details data-box="${key}" ${opened.has(key) ? 'open' : ''}><summary>${title}${icon('collapse', 16)}</summary><div class="detail">${content}</div></details>`
 }
+function lensBar(s) {
+  const items = headLenses(s.actor.pose).map(([label, yaw, pitch]) => {
+    const active = s.camera.focus === 'head' && Math.abs(s.camera.yaw - yaw) < 0.05 && Math.abs(s.camera.pitch - pitch) < 0.05
+    return `<button data-portrait-view="${yaw}" data-elevation="${pitch}" ${selected(active)}>${label}</button>`
+  })
+  return section('人物鏡位', '<div class="blink-row">' + items.join('') + '</div>')
+}
+
 function face(s, ui) {
   const a = s.actor,
     gx = value(a, 'GazeX'),
@@ -144,6 +153,7 @@ function face(s, ui) {
   )
   const blink = `<div class="blink-row"><button data-blink="LR">眨眼</button><button data-blink="L">眨左眼</button><button data-blink="R">眨右眼</button></div>`
   return (
+    lensBar(s) +
     section('口型', `<div class="visemes">${vLabels}</div>`, subbutton('clearMouth', '跟隨動作')) +
     section(
       '視線',

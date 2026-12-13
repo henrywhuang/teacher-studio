@@ -1,4 +1,4 @@
-import type { Actor, Options } from './contract'
+import type { Actor, Options, Channel } from './contract'
 import type { Group, Mesh, BufferGeometry, Material, Vector3, Texture } from 'three'
 export type Area =
   | 'head'
@@ -58,6 +58,7 @@ export interface Tick {
   >
 }
 export interface Avatar {
+  readonly controls: Readonly<Partial<Record<Channel, number>>>
   group: Group
   surfaces: Surface[]
   /** Last request wins. Loading keeps previous geometry available. */

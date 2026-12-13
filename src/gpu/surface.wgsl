@@ -91,6 +91,9 @@ fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
     rgb += vec3f(.027,.016,.014)*lip;
     rgb += vec3f(.0,.008,.016)*(1.-neck);
     rgb += vec3f(.026,.039,.044)*sat(-n.z)*(1.-neck);
+    // Restore the broad frontal fill without lifting shadows below the jaw.
+    let plane = smoothstep(.035,.078,depth)*smoothstep(-.081,-.009,level);
+    rgb += pigment*vec3f(.018,.014,.006)*plane;
     let lateral = smoothstep(.025,.059,abs(x));
     let hollow = 1.-.84*smoothstep(.017,.058,depth)+.44*(1.-smoothstep(-.035,-.002,depth));
     let jaw = lateral*hollow*(1.-smoothstep(-.047,.006,level))*smoothstep(-.13,-.105,level);
@@ -107,7 +110,19 @@ fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
     let bounce = select(opening*(.072+.101*edge),.066,paint.kind == 2u);
     let shelter = (1.-opening)*(1.-smoothstep(-.064,-.019,depth));
     rgb *= vec3f(1.) - scene.action.w*backlight*shelter*vec3f(.145,.135,.116);
-    rgb += vec3f(.97,1.,1.04)*bounce*backlight;
+    // The hair and occiput shade the back of the neck. Work in the
+    // moving head basis so a chin tuck also shields the upper throat.
+    let nape = (1.-smoothstep(-.035,.046,depth))*scene.action.w;
+    let lateralNeck = smoothstep(.012,.042,abs(x))*(1.-smoothstep(.03,.077,depth));
+    let jawShade = scene.action.w*neck*lateralNeck;
+    rgb *= vec3f(1.) - vec3f(.036,.033,.027)*jawShade;
+    let falloff = neck*(.06+.68*nape)*(.43+.57*backlight);
+    rgb *= vec3f(1.) - vec3f(.107,.103,.080)*falloff;
+    let throat = max(neck,1.-smoothstep(-.114,-.064,level));
+    rgb += vec3f(.97,1.,1.04)*bounce*backlight*(.57-.65*throat+.18*throat*throat);
+    let softbox = smoothstep(.01,.86,-dot(forward,scene.key.xyz));
+    rgb *= vec3f(1.) - vec3f(.078,.082,.081)*softbox*scene.action.w;
+    rgb *= vec3f(1.) - vec3f(.036,.034,.036)*throat*backlight*scene.action.w;
   }
   return rgb;
 }
@@ -150,7 +165,10 @@ fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
     case 11u,12u: {
       rgb = hair(v,dye*(.47+ambient*.54),n,halfDir,sheen);
       rgb += vec3f(.098,.089,.087)*rim + vec3f(.041,.039,.04)*grazing + vec3f(.005,.008,.011);
-      rgb += vec3f(.023,.022,.024)*backlight*select(smoothstep(.1,.82,n.z),1.,paint.kind == 12u);
+      // A broad key already lights the dark fibres. Avoid double-counting
+      // their rim when the ponytail is between the light and the viewer.
+      let side = 1.-abs(dot(forward,view));
+      rgb *= vec3f(1.) - vec3f(.095,.092,.081)*backlight - vec3f(.076,.072,.062)*side;
     }
     case 13u,14u: {
       let nap = select(1.,sqrt(clamp(1.+.39*n.z,.62,1.42)),paint.kind == 13u);
@@ -159,6 +177,7 @@ fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
       rgb = garment(dye,n,v)*nap*ambient + (edge + vec3f(.021*sheen))*(1.-.75*select(0.,v.cut.y,inner));
       if paint.kind == 13u || (paint.pattern >= 5u && dye.r < .32) {
         rgb = max(.62*rgb, rgb + darkYarn(n,facing,paint.pattern));
+        if paint.kind == 13u { rgb += vec3f(.021,.022,.028)*key*smoothstep(-.35,.73,-n.y); }
       }
     }
     case 15u,16u: {

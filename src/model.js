@@ -57,7 +57,7 @@ export const visemes = {
   LTD: ['L/T/D', 0.33, 0, 0.02, 0.1, 0, 0, 0.98],
 }
 export const oral = ['Jaw', 'Seal', 'Funnel', 'Spread', 'Smile', 'LowerLip', 'Tongue']
-export const eyes = ['GazeX', 'GazeY', 'Blink.L', 'Blink.R', 'Brow.L', 'Brow.R']
+export const eyes = ['GazeX', 'GazeY', 'Blink.L', 'Blink.R', 'Brow.L', 'Brow.R', 'LidLift']
 export const corners = ['Corner.L', 'Corner.R']
 export const ranges = {
   Jaw: ['張口', 0, 1],
@@ -73,6 +73,7 @@ export const ranges = {
   'Blink.R': ['右眼閉合', 0, 1],
   'Brow.L': ['左眉', -1, 1],
   'Brow.R': ['右眉', -1, 1],
+  LidLift: ['眼瞼展開', 0, 1],
   GazeX: ['水平視線', -1, 1],
   GazeY: ['垂直視線', -1, 1],
   Wind: ['風力', 0, 1],

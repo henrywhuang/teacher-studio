@@ -274,6 +274,8 @@ void main() {
       float level = dot(vPos-uHead,uCrown);
       float lateral = smoothstep(.025,.059,abs(dot(vPos-uHead,uLeft)));
       float front = dot(vPos-uHead,forward);
+      float plane = smoothstep(.035,.078,front)*smoothstep(-.081,-.009,level);
+      rgb += pigment*vec3(.018,.014,.006)*plane;
       float hollow = 1. - .84*smoothstep(.017,.058,front);
       hollow += .44*(1.-smoothstep(-.035,-.002,front));
       float jaw = lateral*hollow*(1.-smoothstep(-.047,.006,level))*smoothstep(-.13,-.105,level);
@@ -294,7 +296,19 @@ void main() {
       float rimLight = uSurface == 2 ? .066 : opening*(.072+.101*edge);
       float shelter = (1.-opening) * (1.-smoothstep(-.064,-.019,depth));
       rgb *= 1. - uGroom*backlight*shelter*vec3(.145,.135,.116);
-      rgb += vec3(.97,1.,1.04)*rimLight*backlight;
+      // Match the head-relative lighting used by the WebGPU renderer.
+      float nape = (1.-smoothstep(-.035,.046,depth))*uGroom;
+      float lateralNeck = smoothstep(.012,.042,side)*(1.-smoothstep(.03,.077,depth));
+      float jawShade = uGroom*neck*lateralNeck;
+      rgb *= 1. - vec3(.036,.033,.027)*jawShade;
+      float falloff = neck*(.06+.68*nape)*(.43+.57*backlight);
+      rgb *= 1. - vec3(.107,.103,.080)*falloff;
+      float level = dot(vPos-uHead,uCrown);
+      float throat = max(neck,1.-smoothstep(-.114,-.064,level));
+      rgb += vec3(.97,1.,1.04)*rimLight*backlight*(.57-.65*throat+.18*throat*throat);
+      float softbox = smoothstep(.01,.86,-dot(forward,uKey));
+      rgb *= 1. - vec3(.078,.082,.081)*softbox*uGroom;
+      rgb *= 1. - vec3(.036,.034,.036)*throat*backlight*uGroom;
     }
   } else if (uSurface == 5) {
     rgb = pigment * (.898 + .102 * ambient);
@@ -316,7 +330,8 @@ void main() {
     vec3 lit = hairLight(pigment * (.47 + ambient*.54), n, halfDir, sheen);
     rgb = lit + vec3(.098,.089,.087) * rim;
     rgb += vec3(.041,.039,.04) * grazing + vec3(.005,.008,.011);
-    rgb += vec3(.023,.022,.024)*backlight*(uSurface == 12 ? 1. : smoothstep(.1,.82,n.z));
+    float side = 1.-abs(dot(forward,uView));
+    rgb *= 1. - vec3(.095,.092,.081)*backlight - vec3(.076,.072,.062)*side;
   } else if (uSurface == 13 || uSurface == 14) {
     vec3 dye;
     if (uPattern == 6) dye = suiting(pigment);
@@ -328,6 +343,14 @@ void main() {
     vec3 edge = vec3(.056,.060,.064) * rim + vec3(.025,.027,.031) * grazing;
     float lining = uPattern == 1 || uPattern == 2 || uPattern == 4 ? vCut.y : 0.;
     rgb += (edge + .021*sheen) * (1. - .75*lining);
+    if (uSurface == 13 || (uPattern >= 5 && pigment.r < .32)) {
+      vec3 absorption = vec3(4.2,7.6,11.);
+      if (uPattern == 5) absorption += vec3(1.4,.9,0.);
+      if (uPattern == 6) absorption += vec3(5.9,4.5,4.);
+      vec3 yarn = -n.y*vec3(5.3,5.9,7.2) + (1.-ndv)*vec3(15.6,16.2,18.3) - absorption;
+      rgb = max(.62*rgb, rgb + yarn/255.);
+      if (uSurface == 13) rgb += vec3(.021,.022,.028)*key*smoothstep(-.35,.73,-n.y);
+    }
   } else if (uSurface == 15 || uSurface == 16) {
     rgb = pigment * ambient;
     rgb += .035 * rim + (uSurface==15 ? .058 : .016) * sheen;

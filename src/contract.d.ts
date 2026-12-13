@@ -19,6 +19,7 @@ export type Viseme = 'Rest' | 'Smile' | 'MBP' | 'FV' | 'LTD' | 'A' | 'E' | 'I' |
 export type Channel =
   | 'GazeX'
   | 'GazeY'
+  | 'LidLift'
   | 'Blink.L'
   | 'Blink.R'
   | 'Brow.L'
@@ -67,6 +68,7 @@ export interface Camera {
 export type Progress = { progress: number; label?: string }
 export type Options = { onProgress(p: Progress): void; onError(e: unknown): void }
 export interface Stage {
+  readonly controls?: Readonly<Partial<Record<Channel, number>>>
   /** Called when actor changes, NOT every frame. Resolve after dependent resources are ready. */
   setActor(actor: Actor): void | Promise<void>
   /** Shell handles all pointer input, easing, RAF, and time. No OrbitControls. */
