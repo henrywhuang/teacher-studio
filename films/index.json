@@ -1,0 +1,47 @@
+[
+ {
+  "id": "Speech-main",
+  "title": "發音示範 · 主鏡頭",
+  "src": "Speech/main.mp4",
+  "group": "Speech",
+  "angle": "main",
+  "yaw": 0,
+  "pitch": 0
+ },
+ {
+  "id": "Goddess-main",
+  "title": "展臂起身 · 主鏡頭",
+  "src": "Goddess/main.mp4",
+  "group": "Goddess",
+  "angle": "main",
+  "yaw": -18,
+  "pitch": 5
+ },
+ {
+  "id": "Warrior-main",
+  "title": "戰士二式 · 主鏡頭",
+  "src": "Warrior/main.mp4",
+  "group": "Warrior",
+  "angle": "main",
+  "yaw": -27,
+  "pitch": 4
+ },
+ {
+  "id": "WarriorShort-main",
+  "title": "戰士二式 · 縮步 · 主鏡頭",
+  "src": "WarriorShort/main.mp4",
+  "group": "WarriorShort",
+  "angle": "main",
+  "yaw": -27,
+  "pitch": 4
+ },
+ {
+  "id": "Chair-main",
+  "title": "站立伸展 · 主鏡頭",
+  "src": "Chair/main.mp4",
+  "group": "Chair",
+  "angle": "main",
+  "yaw": -64,
+  "pitch": 4
+ }
+]
