@@ -27,7 +27,17 @@
 
 ## 觀賞短片
 
-影片可用時，頁首和舞台載入畫面會顯示短片入口。短片使用裝置原生播放器，切換同一動作的機位時保留時間進度。按「用 3D 演出」可以在同一段進度回到互動角色。關閉短片則會回到原有的舞台設定。短片連結會保留機位與時間點。影片和發音示範均為無聲。
+五段演出共有 17 個鏡位。每段可以直接在短片播放器中觀看，也可以切換至同一進度的 3D 舞台。
+
+| 動作 | 鏡位 | 長度 |
+| --- | --- | --- |
+| [發音示範](https://henrywhuang.github.io/teacher-studio/#film=Speech-main) | 主鏡頭、斜側、側面、另一側 | 7.2 秒 |
+| [展臂起身](https://henrywhuang.github.io/teacher-studio/#film=Goddess-main) | 主鏡頭、正面、側面、背面 | 約 5 秒 |
+| [戰士二式](https://henrywhuang.github.io/teacher-studio/#film=Warrior-main) | 主鏡頭、正面、側面、背面 | 約 5 秒 |
+| [戰士二式縮步](https://henrywhuang.github.io/teacher-studio/#film=WarriorShort-main) | 主鏡頭 | 約 5 秒 |
+| [站立伸展](https://henrywhuang.github.io/teacher-studio/#film=Chair-main) | 主鏡頭、正面、側面、背面 | 約 5 秒 |
+
+短片使用裝置原生播放器，切換同一動作的機位時保留時間進度。按「用 3D 演出」可以在同一段進度回到互動角色。關閉短片則會回到原有的舞台設定。短片連結會保留機位與時間點。影片和發音示範均為無聲。
 
 從短片連結進入時，播放器會先載入影片。按「用 3D 演出」才會下載互動角色。全站使用站內資源，無需登入或後端服務。
 

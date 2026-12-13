@@ -9,12 +9,66 @@
   "pitch": 0
  },
  {
+  "id": "Speech-quarter",
+  "title": "發音示範 · 斜側",
+  "src": "Speech/quarter.mp4",
+  "group": "Speech",
+  "angle": "quarter",
+  "yaw": 45,
+  "pitch": 0
+ },
+ {
+  "id": "Speech-profile",
+  "title": "發音示範 · 側面",
+  "src": "Speech/profile.mp4",
+  "group": "Speech",
+  "angle": "profile",
+  "yaw": 90,
+  "pitch": 0
+ },
+ {
+  "id": "Speech-opposite",
+  "title": "發音示範 · 另一側",
+  "src": "Speech/opposite.mp4",
+  "group": "Speech",
+  "angle": "opposite",
+  "yaw": -45,
+  "pitch": 0
+ },
+ {
   "id": "Goddess-main",
   "title": "展臂起身 · 主鏡頭",
   "src": "Goddess/main.mp4",
   "group": "Goddess",
   "angle": "main",
   "yaw": -18,
+  "pitch": 5
+ },
+ {
+  "id": "Goddess-front",
+  "title": "展臂起身 · 正面",
+  "src": "Goddess/front.mp4",
+  "group": "Goddess",
+  "angle": "front",
+  "yaw": 0,
+  "pitch": 5
+ },
+ {
+  "id": "Goddess-side",
+  "title": "展臂起身 · 側面",
+  "src": "Goddess/side.mp4",
+  "group": "Goddess",
+  "angle": "side",
+  "yaw": -90,
+  "pitch": 5
+ },
+ {
+  "id": "Goddess-back",
+  "title": "展臂起身 · 背面",
+  "src": "Goddess/back.mp4",
+  "group": "Goddess",
+  "angle": "back",
+  "yaw": 180,
   "pitch": 5
  },
  {
@@ -25,6 +79,33 @@
   "angle": "main",
   "yaw": -27,
   "pitch": 4
+ },
+ {
+  "id": "Warrior-front",
+  "title": "戰士二式 · 正面",
+  "src": "Warrior/front.mp4",
+  "group": "Warrior",
+  "angle": "front",
+  "yaw": 0,
+  "pitch": 5
+ },
+ {
+  "id": "Warrior-side",
+  "title": "戰士二式 · 側面",
+  "src": "Warrior/side.mp4",
+  "group": "Warrior",
+  "angle": "side",
+  "yaw": -90,
+  "pitch": 5
+ },
+ {
+  "id": "Warrior-back",
+  "title": "戰士二式 · 背面",
+  "src": "Warrior/back.mp4",
+  "group": "Warrior",
+  "angle": "back",
+  "yaw": 180,
+  "pitch": 5
  },
  {
   "id": "WarriorShort-main",
@@ -43,5 +124,32 @@
   "angle": "main",
   "yaw": -64,
   "pitch": 4
+ },
+ {
+  "id": "Chair-front",
+  "title": "站立伸展 · 正面",
+  "src": "Chair/front.mp4",
+  "group": "Chair",
+  "angle": "front",
+  "yaw": 0,
+  "pitch": 5
+ },
+ {
+  "id": "Chair-side",
+  "title": "站立伸展 · 側面",
+  "src": "Chair/side.mp4",
+  "group": "Chair",
+  "angle": "side",
+  "yaw": -90,
+  "pitch": 5
+ },
+ {
+  "id": "Chair-back",
+  "title": "站立伸展 · 背面",
+  "src": "Chair/back.mp4",
+  "group": "Chair",
+  "angle": "back",
+  "yaw": 180,
+  "pitch": 5
  }
 ]
