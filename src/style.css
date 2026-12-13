@@ -1835,6 +1835,25 @@ body.focus #feedback {
   max-height: 100%;
   color-scheme: dark;
 }
+.film-wait {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-radius: 24px;
+  background: #152120ee;
+  color: #f1f8f5;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.film-wait .icon { animation: spin 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .film-wait .icon { animation: none; }
+}
 .film-error {
   position: absolute;
   inset: 0;

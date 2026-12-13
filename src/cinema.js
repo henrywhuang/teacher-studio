@@ -12,6 +12,23 @@ export function cinema({ actor, share, perform, showDialog }) {
   const screen = id('screen')
   const video = id('film')
   const warning = screen.querySelector('.film-error')
+  const loading = screen.querySelector('.film-wait')
+  let waiting
+  function buffered() {
+    clearTimeout(waiting)
+    loading.hidden = true
+  }
+  function buffering() {
+    buffered()
+    waiting = setTimeout(() => {
+      if (screen.open && current && warning.hidden && video.readyState < 3) loading.hidden = false
+    }, 300)
+  }
+  video.onwaiting = buffering
+  video.oncanplay = video.onplaying = buffered
+  video.onloadeddata = () => {
+    if (video.paused && video.readyState >= 2) buffered()
+  }
   const base = new URL('films/', document.baseURI)
   const mediaPath = (name) => {
     const address = new URL(name, base)
@@ -90,6 +107,7 @@ export function cinema({ actor, share, perform, showDialog }) {
     current = item
     intent = { progress, run }
     warning.hidden = true
+    buffering()
     video.controls = true
     title()
     video.src = srcOf(item)
@@ -124,6 +142,7 @@ export function cinema({ actor, share, perform, showDialog }) {
   video.onerror = () => {
     if (!screen.open || !current) return
     intent = null
+    buffered()
     warning.hidden = false
     video.controls = false
   }
@@ -131,6 +150,7 @@ export function cinema({ actor, share, perform, showDialog }) {
   id('film-close').onclick = () => screen.close()
   screen.onclose = () => {
     if (screen.open) return
+    buffered()
     video.pause()
     video.removeAttribute('src')
     video.preload = 'none'

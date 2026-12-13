@@ -2,9 +2,9 @@ import { prepareNormalSupport } from './deform/adjacency.js'
 import { cameraSupport } from './bounds.js'
 import { fitGarment } from './fit/index.js'
 import { armholes } from './tailoring.js'
-import { resource, fetchAsset } from './resources.js'
+import { planLook, fetchAsset, getAtlas, bytesFor } from './resources.js'
 import { unpackVoice, addVoice } from './voice.js'
-import { Group, Vector3, TextureLoader } from 'three'
+import { Group, Vector3, Texture } from 'three'
 import { makeSurface, readPack } from './pack.js'
 import { defaults, oral } from './model.js'
 import { armChains, adjustReach, glove, placeGlove } from './clearance.js'
@@ -364,7 +364,11 @@ export async function createActor(options = {}, onSurface = () => {}) {
     const loading =
       path === meta.atlas
         ? typeof Image === 'function'
-          ? new TextureLoader().loadAsync(resource('assets/' + path).href)
+          ? getAtlas(path).then((image) => {
+              const map = new Texture(image)
+              map.needsUpdate = true
+              return map
+            })
           : Promise.resolve(null)
         : readPack(path)
     const job = loading
@@ -425,42 +429,16 @@ export async function createActor(options = {}, onSurface = () => {}) {
     if (disposed) return
     const id = ++serial
     const state = structuredClone(actor)
-    const { outfit, hands } = state
-    const groups = [
-      'core',
-      ...(outfit.suit ? [outfit.suit] : [outfit.top, outfit.pants]),
-      ...(outfit.watch ? ['watch'] : []),
-      ...(outfit.hair ? ['hair'] : []),
-    ]
-    const pose = state.clip || state.pose,
-      key = pose === 'Warrior' && state.shortStep ? 'WarriorShort' : pose
-    const urls = Object.fromEntries(groups.map((g) => [g, 'surface/' + g + '.bin']))
-    if (state.clip) {
-      const base = 'takes/' + key + '/'
-      urls.action = base + 'rig.bin'
-      for (const g of groups) urls['@' + g] = base + g + '.bin'
-      if (state.clip === 'Speech') urls.voice = base + 'voice.bin'
-    } else urls.action = 'poses/' + key + '.bin'
-    const exercise = !!outfit.suit && !outfit.watch
-    const useCuff = meta.cuffs?.[state.clip ? 'takes/' + key : key]
-    if (useCuff != null && Number(exercise) !== useCuff)
-      urls.cuffs = state.clip ? 'takes/' + key + '/cuffs.bin' : 'cuffs.bin'
-    if (solver) urls.support = 'support.bin'
-    if (meta.atlas) urls.atlas = meta.atlas
-    if (meta.eyeLayer) urls.eyes = meta.eyeLayer
-    const manualLips =
-      state.viseme != null ||
-      Object.keys(state.face).some((k) => oral.includes(k) || k.startsWith('Corner.'))
-    if (!meta.eyeLayer || manualLips) urls.face = 'expressions.bin'
-    if (hands.L !== 'rest' || hands.R !== 'rest') urls.hands = 'gestures.bin'
+    const { groups, key, exercise, manualLips, urls } = planLook(state, meta, !!solver)
     const packs = {},
-      total = Object.keys(urls).length
+      total = Object.values(urls).reduce((sum, path) => sum + bytesFor(path), 0)
     let done = 0
     await Promise.all(
       Object.entries(urls).map(async ([name, path]) => {
         packs[name] = await request(path)
+        done += bytesFor(path)
         if (id === serial && !disposed)
-          options.onProgress?.({ progress: ++done / total, label: '準備角色' })
+          options.onProgress?.({ progress: done / total, label: '準備角色' })
       }),
     )
     if (disposed || id !== serial) return

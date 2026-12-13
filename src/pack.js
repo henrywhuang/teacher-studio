@@ -22,6 +22,38 @@ async function inflate(data) {
   return new Response(input.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
 
+// Reverse each byte plane in native component order, then integrate the
+// differences as unsigned words. No floating-point math or vertex rounding.
+export function undoPredictor(bytes, ArrayType, filter, fail) {
+  const width = ArrayType.BYTES_PER_ELEMENT
+  const count = bytes.length / width
+  // Previous releases used a single first-order stride.
+  const [step, order, groups] = Array.isArray(filter) ? filter : [filter, 1, 1]
+  if (
+    !Number.isSafeInteger(step) || step < 0 || step > count ||
+    (order !== 1 && order !== 2) || !Number.isSafeInteger(groups) ||
+    groups < 1 || groups > 16 || count % groups ||
+    (width !== 1 && width !== 2 && width !== 4)
+  ) return fail()
+  const words = width === 4 ? new Uint32Array(count)
+    : width === 2 ? new Uint16Array(count) : new Uint8Array(count)
+  let k = 0
+  for (let component = 0; component < groups; component++) {
+    for (let i = component; i < count; i += groups, k++) {
+      let v = bytes[k]
+      if (width >= 2) v |= bytes[k + count] << 8
+      if (width === 4) v |= (bytes[k + count * 2] << 16) | (bytes[k + count * 3] << 24)
+      words[i] = v
+    }
+  }
+  if (step) {
+    for (let pass = 0; pass < order; pass++) {
+      for (let i = step; i < count; i++) words[i] += words[i - step]
+    }
+  }
+  return new ArrayType(words.buffer)
+}
+
 /** The small header names immutable typed arrays in one aligned buffer. */
 export async function readPack(path) {
   const response = await fetchAsset(path)
@@ -49,22 +81,12 @@ export async function readPack(path) {
       origin + offset + count * ArrayType.BYTES_PER_ELEMENT > data.byteLength
     )
       fail()
-    const step = delta[name]
-    if (step === undefined) {
+    const filter = delta[name]
+    if (filter === undefined) {
       blocks[name] = new ArrayType(data, origin + offset, count)
     } else {
-      // Reassemble byte planes and reverse the integer predictor on raw
-      // words. IEEE-754 values remain bit-exact, down to the finest fibres.
-      const width = ArrayType.BYTES_PER_ELEMENT
-      if (!Number.isSafeInteger(step) || step < 0 || step > count || (width !== 4 && width !== 2)) fail()
-      const planes = new Uint8Array(data, origin + offset, count * width)
-      const dst = width === 2 ? new Uint16Array(count) : new Uint32Array(count)
-      for (let i = 0; i < count; i++) {
-        let code = planes[i] | (planes[i + count] << 8)
-        if (width === 4) code |= (planes[i + count * 2] << 16) | (planes[i + count * 3] << 24)
-        dst[i] = code + (step && i >= step ? dst[i - step] : 0)
-      }
-      blocks[name] = new ArrayType(dst.buffer)
+      const bytes = new Uint8Array(data, origin + offset, count * ArrayType.BYTES_PER_ELEMENT)
+      blocks[name] = undoPredictor(bytes, ArrayType, filter, fail)
     }
   }
   return { meta, blocks }

@@ -161,6 +161,7 @@
       </div>
       <section class="cinema-frame" aria-label="短片播放">
         <video id="film" preload="none" playsinline muted controls></video>
+        <div class="film-wait" role="status" hidden><i data-icon="loader"></i>正在載入短片</div>
         <div class="film-error" role="status" hidden>
           <span>暫時無法播放這段短片</span>
           <button id="film-retry">重新載入</button>

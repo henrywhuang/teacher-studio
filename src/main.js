@@ -353,8 +353,9 @@ async function enter() {
   if (entered) return
   entered = true
   try {
-    prepareLook(actorSnapshot())
-    stage = await createGraphics()
+    const graphics = createGraphics()
+    prepareLook(actorSnapshot(), requested.get('renderer') !== 'webgl2' && !!navigator.gpu)
+    stage = await graphics
     await sendActor()
   } catch (error) {
     stageError(error)
