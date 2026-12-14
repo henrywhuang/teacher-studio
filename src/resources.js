@@ -43,22 +43,26 @@ const atlases = new Map()
 const sizes = typeof __PACK_BYTES__ === 'undefined' ? {} : __PACK_BYTES__
 export const bytesFor = (path) => sizes[path] || 1
 
-function imageAsset(path) {
+function imageAsset(path, retry = false) {
   const image = new Image()
   image.crossOrigin = 'anonymous'
   image.decoding = 'async'
-  image.src = resource('assets/' + path).href
+  const address = resource('assets/' + path)
+  if (retry) address.searchParams.set('retry', '1')
+  image.src = address.href
   return image.decode().then(() => image)
 }
 
+const recoveryDelay = () => new Promise(done => setTimeout(done, 280))
+
 export async function getAtlas(path) {
   const queued = atlases.get(path)
-  if (queued) {
-    atlases.delete(path)
-    const image = await queued
-    if (image) return image
-  }
-  return imageAsset(path)
+  atlases.delete(path)
+  const image = await (queued || imageAsset(path).catch(() => null))
+  if (image) return image
+  // A failed speculative request can stay in WebKit's image cache.
+  await recoveryDelay()
+  return imageAsset(path, true)
 }
 
 // Start the actual image decoder while the GPU pipelines compile. A direct
@@ -78,12 +82,27 @@ export function prepareLook(actor, compute) {
     loading.set(path, fetch(resource('assets/' + path)).catch(() => null))
   }
 }
-export async function fetchAsset(path) {
+export async function fetchAsset(path, method) {
   const prior = loading.get(path)
-  if (prior) {
-    loading.delete(path)
-    const response = await prior
-    if (response?.ok) return response
+  loading.delete(path)
+  const url = resource('assets/' + path)
+  const read = async (pending, retry) => {
+    const response = await pending
+    if (!response?.ok) {
+      const status = response?.status || 0
+      const error = new Error('角色資料載入失敗。' + status + ' ' + path)
+      error.retryable = !retry && (!status || status === 408 || status >= 500)
+      throw error
+    }
+    return response[method]()
   }
-  return fetch(resource('assets/' + path))
+  try {
+    return await read(prior || fetch(url), false)
+  } catch (error) {
+    if (!error.retryable && !(error instanceof TypeError)) throw error
+    // A response can be interrupted after headers have arrived. Read the
+    // body inside the retry boundary without retrying a corrupt data pack.
+    await recoveryDelay()
+    return read(fetch(url, { cache: 'reload' }), true)
+  }
 }

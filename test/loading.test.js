@@ -36,3 +36,26 @@ test('switching a yoga camera never requests another performance', () => {
     assert(!plan(45).urls.cuffs)
   }
 })
+
+test('retry a truncated track once, never repeat a missing file', async t => {
+  const { fetchAsset } = await import('../src/resources.js')
+  const prior = globalThis.document
+  globalThis.document = { baseURI: 'https://example.invalid/studio/' }
+  t.after(() => {
+    if (prior) globalThis.document = prior
+    else delete globalThis.document
+  })
+  const options = []
+  const f = t.mock.method(globalThis, 'fetch', async (url, config) => {
+    if (url.pathname.endsWith('missing.bin')) return new Response(null, { status: 404 })
+    options.push(config)
+    if (options.length === 1)
+      return { ok: true, arrayBuffer: async () => { throw new TypeError('network') } }
+    return new Response(new Uint8Array([33]))
+  })
+  const buf = await fetchAsset('takes/Explain/rig.bin', 'arrayBuffer')
+  assert.deepEqual([...new Uint8Array(buf)], [33])
+  assert.deepEqual(options, [undefined, { cache: 'reload' }])
+  await assert.rejects(fetchAsset('missing.bin', 'arrayBuffer'), /404/)
+  assert.equal(f.mock.callCount(), 3)
+})

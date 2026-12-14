@@ -1,3 +1,4 @@
+import { poseSampler } from './kinematics.js'
 import { prepareNormalSupport } from './deform/adjacency.js'
 import { handLight } from './deform/hand-light.js'
 import { crownGuide } from './crown.js'
@@ -77,41 +78,6 @@ function addFrame(out, id, t) {
     out[p] += a * v[i] + b * v[h]
     out[p + 1] += a * v[i + 1] + b * v[h + 1]
     out[p + 2] += a * v[i + 2] + b * v[h + 2]
-  }
-}
-function matrices(out, array, frame, count) {
-  const lo = Math.floor(frame),
-    a = lo * count * 7,
-    f = frame - lo
-  const b = f ? a + count * 7 : a
-  for (let k = 0; k < count; k++) {
-    let i = a + 7 * k,
-      j = b + 7 * k,
-      h = 12 * k
-    const dot =
-      array[i] * array[j] +
-      array[i + 1] * array[j + 1] +
-      array[i + 2] * array[j + 2] +
-      array[i + 3] * array[j + 3]
-    const v = 1 - f,
-      u = dot < 0 ? -f : f
-    let x = v * array[i] + u * array[j],
-      y = v * array[i + 1] + u * array[j + 1],
-      z = v * array[i + 2] + u * array[j + 2],
-      w = v * array[i + 3] + u * array[j + 3]
-    const d = 2 / (x * x + y * y + z * z + w * w)
-    out[h] = 1 - d * (y * y + z * z)
-    out[h + 1] = d * (x * y - w * z)
-    out[h + 2] = d * (x * z + w * y)
-    out[h + 4] = d * (x * y + w * z)
-    out[h + 5] = 1 - d * (x * x + z * z)
-    out[h + 6] = d * (y * z - w * x)
-    out[h + 8] = d * (x * z - w * y)
-    out[h + 9] = d * (y * z + w * x)
-    out[h + 10] = 1 - d * (x * x + y * y)
-    out[h + 3] = lerp(array[i + 4], array[j + 4], f)
-    out[h + 7] = lerp(array[i + 5], array[j + 5], f)
-    out[h + 11] = lerp(array[i + 6], array[j + 6], f)
   }
 }
 function anchors(points, meta, M) {
@@ -341,12 +307,11 @@ function poseSurface(item, M, wind, phase, fan, actor, solver, upload, torso) {
 }
 
 export async function createActor(options = {}, onSurface = () => {}) {
-  const res = await fetchAsset('scene.json')
-  if (!res.ok) throw Error('無法載入角色設定')
-  const meta = await res.json(),
+  const meta = await fetchAsset('scene.json', 'json'),
     n = meta.bones.length,
     M = new Float32Array(n * 12)
   const solver = options.deformer
+  const matrices = poseSampler(meta.joints, n)
   const arms = armChains(meta.bones)
   const poseDigits = fingerSolver(n)
   const thorax = meta.bones.indexOf('Thorax')

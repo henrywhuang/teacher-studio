@@ -1,6 +1,6 @@
 /**
  * Small, self-contained vector illustrations for the selectors. The central
- * performance is always drawn by the live WebGL renderer.
+ * performance uses the live 3D renderer.
  */
 function svg(body, box = '0 0 100 100') {
   return (
@@ -63,14 +63,14 @@ const teachingPaths = {
     [33, 41, 26, 55, 68, 42, 79, 34], [35, 71, 18, 84, 64, 71, 72, 91]],
   Jump: [[50, 24], [50, 49], [50, 13, 0],
     [28, 31, 18, 19, 72, 31, 82, 19], [39, 64, 45, 77, 61, 64, 55, 77]],
-  Explain: [[50, 27], [50, 55], [50, 15, 0],
-    [33, 44, 16, 38, 67, 44, 84, 38], [44, 74, 44, 92, 57, 74, 60, 92]],
+  Explain: [[50, 27], [50, 55], [49, 15, -1, -4],
+    [34, 44, 22, 35, 66, 44, 55, 46], [44, 74, 44, 92, 57, 74, 60, 92]],
   Point: [[52, 30], [54, 57], [50, 18, -1, -10],
     [29, 23, 14, 12, 67, 47, 61, 59], [46, 75, 41, 93, 60, 75, 60, 93]],
   Wave: [[51, 28], [51, 55], [50, 16, 0, -6],
     [28, 35, 22, 17, 64, 44, 64, 61], [44, 73, 41, 92, 57, 73, 57, 92]],
   Encourage: [[50, 28], [51, 56], [49, 16, 0, -7],
-    [30, 39, 25, 22, 66, 44, 65, 60], [45, 74, 42, 92, 57, 74, 60, 92]],
+    [30, 42, 33, 26, 66, 44, 65, 60], [45, 74, 42, 92, 57, 74, 60, 92]],
 }
 function teachingDetail(id) {
   switch (id) {
@@ -79,7 +79,8 @@ function teachingDetail(id) {
     case 'Jump':
       return path('M36 94h28M22 67V49m-5 5 5-5 5 5M78 67V49m-5 5 5-5 5 5', teal, 2.3)
     case 'Explain':
-      return path('M17 38l-6-2-3-3m75 5 6-2 3-3', lightSkin, 3.3)
+      return path('M22 35q-6 0-9-4M55 46q-6 1-9-2', lightSkin, 3.3) +
+        path('M20 34l-2-4M53 45l-2-3', lightSkin, 2.1)
     case 'Point':
       return circle(13, 11, 2.8, lightSkin) + path('M13 11 7 6', lightSkin, 2.5)
     case 'Wave':
@@ -87,9 +88,9 @@ function teachingDetail(id) {
         path('M19 14l-2-5m4 5-1-6m3 6 1-5', lightSkin, 2.25) +
         path('M10 10q-4 6 0 12M30 6q5 4 5 9', teal, 2.1)
     case 'Encourage':
-      return circle(24, 20, 4.4, lightSkin) +
-        path('M21 17l1-1 2 1 2-1 2 2', skin, 1.5) +
-        path('M23 10V5m-7 8-4-4m18 4 4-4', teal, 2.15)
+      return circle(33.5, 23, 4.4, lightSkin) +
+        path('M30 20l1-1 2 1 2-1 2 2', skin, 1.5) +
+        path('M33 13V8M26 16l-4-4M23 23h-5', teal, 2.15)
   }
   return ''
 }

@@ -56,9 +56,7 @@ export function undoPredictor(bytes, ArrayType, filter, fail) {
 
 /** The small header names immutable typed arrays in one aligned buffer. */
 export async function readPack(path) {
-  const response = await fetchAsset(path)
-  if (!response.ok) throw new Error('角色資料載入失敗。' + response.status + ' ' + path)
-  const data = await inflate(await response.arrayBuffer())
+  const data = await inflate(await fetchAsset(path, 'arrayBuffer'))
   const fail = () => {
     throw new Error('角色資料不完整。' + path)
   }

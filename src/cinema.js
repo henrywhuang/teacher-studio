@@ -13,7 +13,7 @@ export function cinema({ actor, share, perform, showDialog }) {
   const video = id('film')
   const warning = screen.querySelector('.film-error')
   const loading = screen.querySelector('.film-wait')
-  let waiting
+  let waiting, recovery, activeURL, retrying = false, resume
   function buffered() {
     clearTimeout(waiting)
     loading.hidden = true
@@ -32,8 +32,10 @@ export function cinema({ actor, share, perform, showDialog }) {
   }
   video.onwaiting = buffering
   video.oncanplay = video.onplaying = buffered
-  video.onloadeddata = video.onseeked = video.onpause = () => {
+  video.onloadeddata = video.onseeked = video.onpause = video.onplay = video.ontimeupdate = () => {
     if (enoughData()) buffered()
+    if (!intent && !video.error && !video.seeking && matches() && Number.isFinite(video.duration))
+      resume = { progress: position(), run: !video.paused }
   }
   const base = new URL('films/', document.baseURI)
   const mediaPath = (name) => {
@@ -47,7 +49,7 @@ export function cinema({ actor, share, perform, showDialog }) {
     groups = new Map(),
     continuous = true
   const srcOf = (item) => mediaPath(item.src).href
-  const belongs = () => current && video.currentSrc === srcOf(current)
+  const belongs = () => current && video.currentSrc === activeURL
   const position = () =>
     video.duration && belongs() ? video.currentTime / video.duration : (intent?.progress ?? 0)
   const matches = () => screen.open && belongs()
@@ -107,16 +109,20 @@ export function cinema({ actor, share, perform, showDialog }) {
       // Browsers can decline autoplay. The native controls remain available.
     })
   }
-  function play(item, progress = 0, run = true) {
+  function play(item, progress = 0, run = true, retry = false) {
     if (!item) return
+    clearTimeout(recovery)
     if (!screen.open) screen.showModal()
     current = item
-    intent = { progress, run }
+    retrying = retry
+    resume = intent = { progress, run }
     warning.hidden = true
     buffering()
     video.controls = true
     title()
-    video.src = srcOf(item)
+    const address = mediaPath(item.src)
+    if (retry) address.searchParams.set('retry', '1')
+    video.src = activeURL = address.href
     video.preload = 'auto'
     video.load()
     if (run) start()
@@ -146,22 +152,35 @@ export function cinema({ actor, share, perform, showDialog }) {
     if (next) play(pickView(groups.get(next), current.angle))
   }
   video.onerror = () => {
-    if (!screen.open || !current) return
+    if (!screen.open || !current || !video.error) return
+    // WebKit may report a failed initial range request as unsupported media.
+    // Retry once and retain the chosen angle, time and paused/playing state.
+    if (!retrying && [2, 4].includes(video.error.code)) {
+      retrying = true
+      buffering()
+      const item = current
+      recovery = setTimeout(() => {
+        if (screen.open && current === item) play(item, resume.progress, resume.run, true)
+      }, 400)
+      return
+    }
     intent = null
     buffered()
     warning.hidden = false
     video.controls = false
   }
-  id('film-retry').onclick = () => play(current)
+  id('film-retry').onclick = () => play(current, resume.progress, resume.run)
   id('film-close').onclick = () => screen.close()
   screen.onclose = () => {
     if (screen.open) return
     buffered()
+    clearTimeout(recovery)
     video.pause()
     video.removeAttribute('src')
     video.preload = 'none'
     video.load()
     current = null
+    activeURL = null
     intent = null
     if (selectLink(films, location.hash))
       history.replaceState(null, '', location.pathname + location.search)
