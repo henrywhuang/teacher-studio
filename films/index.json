@@ -151,5 +151,59 @@
   "angle": "back",
   "yaw": 180,
   "pitch": 5
+ },
+ {
+  "id": "Walk-main",
+  "title": "走向前方 · 主鏡頭",
+  "src": "Walk/main.mp4",
+  "group": "Walk",
+  "angle": "main",
+  "yaw": -55.0,
+  "pitch": 4.0
+ },
+ {
+  "id": "Jump-main",
+  "title": "輕跳一下 · 主鏡頭",
+  "src": "Jump/main.mp4",
+  "group": "Jump",
+  "angle": "main",
+  "yaw": -20.0,
+  "pitch": 3.0
+ },
+ {
+  "id": "Explain-main",
+  "title": "攤手講解 · 主鏡頭",
+  "src": "Explain/main.mp4",
+  "group": "Explain",
+  "angle": "main",
+  "yaw": 0.0,
+  "pitch": 3.0
+ },
+ {
+  "id": "Point-main",
+  "title": "指向重點 · 主鏡頭",
+  "src": "Point/main.mp4",
+  "group": "Point",
+  "angle": "main",
+  "yaw": -20.0,
+  "pitch": 3.0
+ },
+ {
+  "id": "Wave-main",
+  "title": "揮手問好 · 主鏡頭",
+  "src": "Wave/main.mp4",
+  "group": "Wave",
+  "angle": "main",
+  "yaw": -10.0,
+  "pitch": 3.0
+ },
+ {
+  "id": "Encourage-main",
+  "title": "握拳鼓勵 · 主鏡頭",
+  "src": "Encourage/main.mp4",
+  "group": "Encourage",
+  "angle": "main",
+  "yaw": -18.0,
+  "pitch": 3.0
  }
 ]
