@@ -121,7 +121,7 @@ npm run preview
 
 ## 雙語教學
 
-[自然說話](https://henrywhuang.github.io/teacher-studio/#say=kk-bravo&style=flow&soundAt=1.768) 和 [清晰示範](https://henrywhuang.github.io/teacher-studio/#say=kk-bravo&style=clear&soundAt=1.768) 使用同一段女聲。點「唇部特寫」後切換，播放位置會保持不變。課堂句子預設使用自然說話，單詞練習預設使用清晰示範。也可以先定格單字，再切到側面查看。
+[自然說話](https://henrywhuang.github.io/teacher-studio/#say=kk-dombra&style=flow&soundAt=1.755) 和 [清晰示範](https://henrywhuang.github.io/teacher-studio/#say=kk-dombra&style=clear&soundAt=1.755) 使用同一段女聲。點「唇部特寫」後切換，播放位置會保持不變。所有課堂句子和雙語練習預設使用「自然說話」。選「清晰示範」可加強發音動作。也可以先定格單字，再切到側面查看。
 
 自然說話會縮小張口和圓唇幅度，保留雙唇音閉合。舌尖先抬過下門牙，接近上齒時下唇略微下降。口腔內的補光隨唇縫大小和舌面深度調整。側視示意圖會顯示被嘴唇與牙齒遮住的部分。
 

@@ -452,6 +452,8 @@ void main() {
     rgb=pigment*warm*occlusion*depth*light*(vThread.x<0.?.966:1.);
     rgb+=vec3(.037,.035,.034)*sheen*incisal*depth;
     if(number<.5)rgb=pigment*(.58+.60*ahead)*(vThread.y>0.?1.:.83);
+    float slit = smoothstep(.062,.23,uFunnel)*(1.-smoothstep(.00018,.0026,uMouth.z));
+    rgb *= 1.-.70*slit;
   } else if (uSurface == 10) {
     vec3 tone = mix(vec3(.56,.231,.33),vec3(1.08,1.045,1.11),roundLip);
     rgb = pigment * tone * (.65 + .35*ambient);

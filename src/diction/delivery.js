@@ -32,13 +32,17 @@ export function conversational(q) {
   const lift=q.Jaw*(.075+.173*wide+.245*round)
   q.Jaw-=lift
   q.Spread*=.953
-  q.Funnel*=1-.082*round
+  // A teaching pucker pulls the corners in as well as rolling the lip.
+  // Compress only the sustained rounding gesture. A monotone response
+  // keeps the rounding of /u/ stronger than /o/ without locking the lips
+  // at the same value or closing the jaw to compensate.
+  q.Funnel=q.Funnel/(1+3.48*q.Funnel)
   q.Elevation-=5.9*lift*(1-q.Seal)
   q.Advance-=.95*lift*(1-q.Seal)
   return q
 }
 
-export function delivery(word, flowing=word.source==='course') {
+export function delivery(word, flowing=word.response!=='isolated') {
   const {events,duration}=word, score=compile(events,duration)
   if(!flowing)return score
   const count=Math.ceil(duration*fps)

@@ -13,7 +13,7 @@ test('conversational gestures and explicit demonstration share their clock and c
   const deck=reader()
   for(const [id,word] of Object.entries(words)){
     deck.restore(readingLink('#say='+id))
-    assert.equal(deck.flowing,word.source==='course')
+    assert.equal(deck.flowing,true)
     const chosen=deck.active, time=deck.time, clip=word.clip
     const authored=deck.controls
     deck.setStyle('flow')
@@ -25,7 +25,7 @@ test('conversational gestures and explicit demonstration share their clock and c
     deck.setStyle('clear')
     assert.equal(deck.time,time)
     assert.equal(deck.active,chosen)
-    assert.deepEqual(authored,word.source==='course'?natural:deck.controls)
+    assert.deepEqual(authored,natural)
     assert.notEqual(deck.controls,natural)
     deck.setStyle('bogus')
     assert.equal(deck.flowing,false)
@@ -69,5 +69,21 @@ test('lower rim and incisor release depend on articulation, never viewing angle'
   assert.equal(lower(target('a')),0)
   for(const patch of [{Seal:1},{Funnel:1},{LowerLip:1},{Jaw:0},{Extend:0}]){
     assert.equal(lower({...target('n'),...patch}),0)
+  }
+})
+
+test('conversational rounding keeps lip width without merging rounded vowels', () => {
+  const round = (symbol, flow) => delivery({duration:.7,events:[[symbol,symbol,.15,.48]]}, flow).at(.31)
+  const o = round('o',true)
+  const u = round('u',true)
+  assert(o.Funnel > .16 && o.Funnel < .24)
+  assert(u.Funnel > o.Funnel)
+  assert(o.Jaw > u.Jaw)
+  assert(round('ø',true).Advance > o.Advance)
+  assert(round('ʉ',true).Dorsum > round('ʊ',true).Dorsum)
+  assert(round('o',false).Funnel > .8)
+  for(const w of Object.values(words)){
+    const tr=delivery(w)
+    for(let k=0;k<=Math.round(w.duration*120);k++)assert(tr.at(k/120).Funnel<.23)
   }
 })

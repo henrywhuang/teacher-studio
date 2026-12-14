@@ -309,6 +309,10 @@ fn verticalFill(v: Surface, colour: vec3f, n: vec3f, facing: f32,
       if number < .5 {
         rgb = dye*(.58+.60*front)*select(.83,1.,v.thread.y>0.);
       }
+      // A sliver of enamel behind closing lips receives little skylight.
+      // Use the opening of the mesh, independent of the camera and teeth.
+      let slit = smoothstep(.062,.23,scene.action.z)*(1.-smoothstep(.00018,.0026,scene.crown.w));
+      rgb *= 1.-.70*slit;
     }
     case 10u: {
       let tone = mix(vec3f(.56,.231,.33),vec3f(1.08,1.045,1.11),roundLip);

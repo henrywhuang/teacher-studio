@@ -39,7 +39,7 @@ export function dictionDeck({ onControls, onWord, notify, makeAudio = () => new 
     score: null,
     style: null,
     get flowing() {
-      return this.style === null ? this.word?.source === 'course' : this.style === 'flow'
+      return this.style !== 'clear'
     },
     playing: false,
     repeat: false,
