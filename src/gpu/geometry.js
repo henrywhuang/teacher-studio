@@ -190,6 +190,7 @@ export class Geometry {
     this.gather(model)
     const kind = kinds[surface.area] ?? 20
     const paint = new Uint32Array([kind, cut, Number(state.fine), 0])
+    if (surface.area === 'hand') paint[1] = surface.side === 'L' ? 40 : 0
     if (kind === 14 && !cut) new Float32Array(paint.buffer)[3] = weaveRate(geometry)
     const offset = this.parts.length * this.step
     if (offset + 16 > this.table.size) throw new Error('角色材質數量超出上限。')

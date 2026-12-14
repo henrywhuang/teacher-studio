@@ -3,6 +3,7 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { poses, gestures, visemes, sequences, eyes, oral, corners } from '../src/model.js'
+import { PAGE_VERTICES } from '../src/deform/index.js'
 
 const base = new URL('../public/assets/', import.meta.url)
 const scene = JSON.parse(readFileSync(new URL('scene.json', base), 'utf8'))
@@ -32,14 +33,19 @@ test('manifest includes every selectable performance', () => {
     assert.ok(scene.wardrobe.includes(k), k)
 })
 test('all surface groups and poses have complete vertex and skeleton channels', () => {
+  let vertices = 0, corners = 0
   for (const group of scene.wardrobe) {
     const { meta, blocks } = read('surface/' + group)
     for (const [id, { n }] of Object.entries(meta)) {
       assert.equal(blocks[id + '.position'][2], 3 * n, id)
       assert.ok(blocks[id + '.index'][2] > 0, id)
       assert.equal(blocks[id + '.color'][2], 3 * n, id)
+      vertices += n
+      corners += blocks[id + '.index'][2]
     }
   }
+  assert.ok(vertices <= PAGE_VERTICES, 'switching outfits would open another GPU page')
+  assert.ok(corners <= 6 * PAGE_VERTICES, 'triangle adjacency exceeds the first GPU page')
   for (const pose of scene.poses) {
     const { meta, blocks } = read('poses/' + pose)
     assert.equal(blocks.rig[2], scene.bones.length * 7, pose)
@@ -47,6 +53,12 @@ test('all surface groups and poses have complete vertex and skeleton channels', 
   }
 })
 test('every motion has full 30 fps rig, face and garment tracks', () => {
+  assert.equal(scene.wrist, 'anatomical')
+  assert.equal(scene.cuffs, undefined)
+  assert.equal(scene.dentition.teethPerArch, 14)
+  assert.equal(scene.dentition.bands, 2)
+  assert.equal(scene.bones[scene.dentition.lower], 'Jaw')
+  assert.equal(scene.bones[scene.dentition.upper], 'Head')
   for (const [clip, frames] of [
     ...Object.entries(sequences).map(([id, x]) => [id, x.frames]),
     ['WarriorShort', 151],
@@ -65,7 +77,22 @@ test('every motion has full 30 fps rig, face and garment tracks', () => {
 })
 test('all non-neutral mouth shapes and finger presets are available', () => {
   const expressions = read('expressions').meta.sets
-  const hands = read('gestures').meta.sets
+  const { meta, blocks } = read('gestures')
+  const hands = meta.sets
+  assert.equal(meta.fistPath.length, 25)
+  for (const side of ['R', 'L']) {
+    assert.equal(meta.chains[side].length, 19)
+    const seen = new Set([scene.bones.indexOf('Hand.' + side)])
+    for (const [child, parent, ...pivot] of meta.chains[side]) {
+      assert.ok(seen.has(parent))
+      assert.ok(!seen.has(child))
+      assert.equal(pivot.length, 3)
+      assert.ok(pivot.every(Number.isFinite))
+      seen.add(child)
+    }
+    for (const label of [...Object.keys(hands), ...meta.fistPath])
+      assert.equal(blocks[label + '.rot.' + side][2], 19 * 4)
+  }
   for (const id of Object.keys(visemes)) if (id !== 'Rest') assert.ok(expressions['v' + id], id)
   for (const id of Object.keys(gestures)) if (id !== 'rest') assert.ok(hands[id], id)
 })

@@ -79,6 +79,26 @@ fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
     pigment += v.closure*closure;
     pigment = sqrt(mix(pigment*pigment,v.thread*v.thread,sat(v.stitch.y*roundLip)));
   }
+  // Articular charts use the actual phalanx stations. Filter the
+  // narrow creases continuously as they approach a screen pixel.
+  if paint.kind == 3u {
+    let phase = v.thread.x;
+    let d = abs(phase-round(phase));
+    let gate = sat(v.thread.y + .43*v.thread.z);
+    let soft = 1.-smoothstep(.024,.104,abs(fwidth(phase)));
+    let folds = 1.-smoothstep(.0,.031,d) + .4*(1.-smoothstep(0.,.019,abs(d-.064)));
+    pigment *= 1.-gate*(1.-smoothstep(0.,.232,d))*vec3f(.01,.055,.075);
+    pigment *= 1.-gate*soft*folds*vec3f(.065,.102,.12);
+    // Second-order diffuse irradiance from the studio lights. Coefficients
+    // are fixed in scene space for every posture. The soft shadow field
+    // follows the actual knuckles, palm and pads, even between gestures.
+    let linear = dot(n,vec3f(-.055,.060,.189));
+    let mixed = dot(n*n.yzx,vec3f(-.090,-.060,.046));
+    let axial = dot(n.xy*n.xy,vec2f(-.050,.044));
+    let light = 0.985 + 1.02*(linear+mixed+axial);
+    let relief = vec3f(1.) - v.cut.x*vec3f(.71,.83,.91)*0.86;
+    return (pigment*vec3f(.986,1.,1.017)*light + vec3f(1.,.90,.82)*(.014*sheen+.012*grazing+.011*rim))*relief;
+  }
   let stem = select(0.,sat(v.cut.z),paint.kind == 1u);
   let neck = smoothstep(.29,.8,stem);
   let baked = smoothstep(.652,.824,pigment.g);
@@ -200,8 +220,8 @@ fn studioFill(v: Surface, colour: vec3f, n: vec3f, ambient: f32, facing: f32,
     bank = .046*n.x + .064*diagonal + .067*edge + .021*n.z - .023;
     rgb *= (1.-shade)*mix(vec3f(.955,.94,.91),vec3f(1.066,1.075,1.065),umber);
   }
-  if paint.kind == 3u || paint.kind == 4u {
-    // At floor level the warm return is weaker than at the raised palm.
+  if paint.kind == 4u {
+    // Reflected light reaching the ankle fades towards the floor.
     let high = smoothstep(.19,1.23,v.point.z);
     let fill = .95*deficit + .056*n.y + .11*n.z - .117*slope - .085*edge;
     bank = fill + mix(-.026,.104,high) - .042*diagonal - .065*n.z*n.z;
@@ -227,7 +247,7 @@ fn verticalFill(v: Surface, colour: vec3f, n: vec3f, facing: f32,
     let flux = (1. - smoothstep(.04,.48,forward.z))*sky*(.084+.024*n.z-.012*edge);
     answer += flux*vec3f(.83,1.,1.067);
   }
-  if paint.kind == 3u || paint.kind == 4u {
+  if paint.kind == 4u {
     let reach = smoothstep(.25,1.35,v.point.z);
     answer *= 1. + sky*(.036*(1.-reach)-.112*reach*max(0.,n.z));
   }
@@ -269,14 +289,33 @@ fn verticalFill(v: Surface, colour: vec3f, n: vec3f, facing: f32,
     case 5u: { rgb = dye*(.898+.102*ambient) + vec3f(.02*grazing); }
     case 6u: { rgb = cornea(v,n,facing); }
     case 7u,8u: { rgb = dye*(.83+.17*ambient); }
-    case 9u: { rgb = dye*vec3f(1.014,.97,.978)*(.974+.026*ambient) + vec3f(.014*sheen); }
+    case 9u: {
+      // Arch and embrasure coordinates stay fixed on every crown.
+      let number = abs(v.thread.x);
+      let lower = v.thread.x < 0.;
+      let front = sat(dot(n,forward));
+      let groove = pow(sat(v.thread.z),7.);
+      let incisal = smoothstep(.48,.90,v.thread.y);
+      let occlusion = 1.-.174*groove-.081*(1.-incisal);
+      let depth = 1.-.297*smoothstep(2.74,4.34,number)-.023*smoothstep(5.,7.,number);
+      let window = .738+.319*front+.039*max(0.,-dot(n,scene.crown.xyz))-.014*smoothstep(1.,2.9,number)+.074*smoothstep(3.,4.,number);
+      let warm = mix(vec3f(1.038,1.075,1.108),vec3f(1.075,.984,.965),smoothstep(2.48,4.2,number));
+      rgb = dye*warm*occlusion*depth*window*select(1.,.966,lower);
+      rgb += vec3f(.037,.035,.034)*sheen*incisal*depth;
+      if number < .5 {
+        rgb = dye*(.58+.60*front)*select(.83,1.,v.thread.y>0.);
+      }
+    }
     case 10u: {
       let tone = mix(vec3f(.56,.231,.33),vec3f(1.08,1.045,1.11),roundLip);
       rgb = dye*tone*(.65+.35*ambient);
+      if v.thread.x>.5 {
+        rgb = mix(vec3f(.469,.194,.197),dye*vec3f(.93,.99,1.),roundLip) * (.72+.28*ambient);
+      }
     }
     case 21u: {
-      let tone = mix(vec3f(2.12,1.92,2.13),vec3f(1.12,1.07,1.1),roundLip);
-      rgb = dye*tone*(.82+.18*ambient) + vec3f(.066,.044,.048)*sheen;
+      let tissue = mix(dye*.93,v.thread*vec3f(1.07,1.035,1.08),roundLip);
+      rgb = tissue*(.74+.26*ambient) + vec3f(.051,.036,.036)*sheen;
     }
     case 11u,12u: {
       rgb = hair(v,dye*(.47+ambient*.54),n,halfDir,sheen);
@@ -331,7 +370,7 @@ fn verticalFill(v: Surface, colour: vec3f, n: vec3f, facing: f32,
   rgb *= .79 + .21*smoothstep(.0005,.034,v.point.z);
   // Lower fill on surfaces facing away from the front light bank.
   let rear = smoothstep(-.48,.91,n.y);
-  if paint.kind == 3u || paint.kind == 4u {
+  if paint.kind == 4u {
     rgb *= vec3f(.945,.965,.976)-vec3f(.156,.146,.14)*rear;
   }
   if paint.kind == 14u && paint.pattern == 6u {

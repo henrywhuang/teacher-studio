@@ -27,10 +27,6 @@ export function planLook(state, meta, compute) {
     for (const g of groups) urls['@' + g] = base + g + '.bin'
     if (state.clip === 'Speech') urls.voice = base + 'voice.bin'
   } else urls.action = 'poses/' + key + '.bin'
-  const exercise = !!outfit.suit && !outfit.watch
-  const useCuff = meta.cuffs?.[state.clip ? 'takes/' + key : key]
-  if (useCuff != null && Number(exercise) !== useCuff)
-    urls.cuffs = state.clip ? 'takes/' + key + '/cuffs.bin' : 'cuffs.bin'
   if (compute) urls.support = 'support.bin'
   if (meta.atlas) urls.atlas = meta.atlas
   if (meta.eyeLayer) urls.eyes = meta.eyeLayer
@@ -39,7 +35,7 @@ export function planLook(state, meta, compute) {
     Object.keys(state.face).some((k) => oral.includes(k) || k.startsWith('Corner.'))
   if (!meta.eyeLayer || manualLips) urls.face = 'expressions.bin'
   if (hands.L !== 'rest' || hands.R !== 'rest') urls.hands = 'gestures.bin'
-  return { groups, key, exercise, manualLips, urls }
+  return { groups, key, manualLips, urls }
 }
 
 const loading = new Map()

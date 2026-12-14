@@ -58,6 +58,41 @@ function head(x, y, look = 0, tilt = 0) {
   )
 }
 // shoulder centre, pelvis, head, elbow and hand pairs, knee and ankle pairs.
+const teachingPaths = {
+  Walk: [[50, 27], [48, 55], [51, 16, 1, 3],
+    [33, 41, 26, 55, 68, 42, 79, 34], [35, 71, 18, 84, 64, 71, 72, 91]],
+  Jump: [[50, 24], [50, 49], [50, 13, 0],
+    [28, 31, 18, 19, 72, 31, 82, 19], [39, 64, 45, 77, 61, 64, 55, 77]],
+  Explain: [[50, 27], [50, 55], [50, 15, 0],
+    [33, 44, 16, 38, 67, 44, 84, 38], [44, 74, 44, 92, 57, 74, 60, 92]],
+  Point: [[52, 30], [54, 57], [50, 18, -1, -10],
+    [29, 23, 14, 12, 67, 47, 61, 59], [46, 75, 41, 93, 60, 75, 60, 93]],
+  Wave: [[51, 28], [51, 55], [50, 16, 0, -6],
+    [28, 35, 22, 17, 64, 44, 64, 61], [44, 73, 41, 92, 57, 73, 57, 92]],
+  Encourage: [[50, 28], [51, 56], [49, 16, 0, -7],
+    [30, 39, 25, 22, 66, 44, 65, 60], [45, 74, 42, 92, 57, 74, 60, 92]],
+}
+function teachingDetail(id) {
+  switch (id) {
+    case 'Walk':
+      return path('M8 70h14M14 76h5', teal, 2.3)
+    case 'Jump':
+      return path('M36 94h28M22 67V49m-5 5 5-5 5 5M78 67V49m-5 5 5-5 5 5', teal, 2.3)
+    case 'Explain':
+      return path('M17 38l-6-2-3-3m75 5 6-2 3-3', lightSkin, 3.3)
+    case 'Point':
+      return circle(13, 11, 2.8, lightSkin) + path('M13 11 7 6', lightSkin, 2.5)
+    case 'Wave':
+      return circle(21, 15, 3.6, lightSkin) +
+        path('M19 14l-2-5m4 5-1-6m3 6 1-5', lightSkin, 2.25) +
+        path('M10 10q-4 6 0 12M30 6q5 4 5 9', teal, 2.1)
+    case 'Encourage':
+      return circle(24, 20, 4.4, lightSkin) +
+        path('M21 17l1-1 2 1 2-1 2 2', skin, 1.5) +
+        path('M23 10V5m-7 8-4-4m18 4 4-4', teal, 2.15)
+  }
+  return ''
+}
 const posePaths = {
   Rest: [
     [50, 26],
@@ -155,7 +190,8 @@ function limb(a, b, c, arm, s, second, pose) {
   )
 }
 export function poseIcon(id) {
-  const params = posePaths[id]
+  const teaching = teachingPaths[id]
+  const params = teaching || posePaths[id]
   if (!params) return speechIcon()
   const [a, z, h, arms, legs] = params
   const v = Math.atan2(a[1] - z[1], a[0] - z[0]) + Math.PI / 2
@@ -186,6 +222,10 @@ export function poseIcon(id) {
     path('M' + pt(inset(off(1, z, 6), elbow, 0.07)) + 'L' + pt(off(-1, z, 6)), shade, 0.86) +
     head(...h) +
     arm[1]
+  if (teaching) {
+    body += path('M' + pt(off(-1, a, 4)) + ' L' + pt(inset(a, z, 0.55)) + ' L' + pt(off(1, a, 4)) + 'Z', cream, 0.6, cream)
+    body += teachingDetail(id)
+  }
   return svg(body, '0 -1 100 100')
 }
 function speechIcon() {

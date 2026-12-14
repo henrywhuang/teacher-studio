@@ -13,11 +13,11 @@ test('first request fetches the selected wardrobe, pose, and eyes without dialog
   ]))
 })
 
-test('manual hands, lips and cuff corrections use only the matching tracks', () => {
+test('manual hands and lips load their tracks independently from clothing', () => {
   const state = decode('#c=Warrior&s=1&set=yoga&w=0&l=fist&Spread=0.15').actor
-  const { key, exercise, manualLips, urls } = planLook(state, manifest, false)
+  const { key, manualLips, urls } = planLook(state, manifest, false)
   assert.equal(key, 'WarriorShort')
-  assert(exercise && manualLips)
+  assert(manualLips)
   assert(!urls['support'])
   assert(!urls['voice'])
   assert(!urls['cuffs'])
@@ -25,7 +25,7 @@ test('manual hands, lips and cuff corrections use only the matching tracks', () 
   assert.equal(urls.face, 'expressions.bin')
   assert.equal(urls.hands, 'gestures.bin')
   state.outfit.watch = true
-  assert.equal(planLook(state, manifest, true).urls.cuffs, 'takes/WarriorShort/cuffs.bin')
+  assert.equal(planLook(state, manifest, true).urls.cuffs, undefined)
 })
 
 test('switching a yoga camera never requests another performance', () => {

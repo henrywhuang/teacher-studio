@@ -5,7 +5,11 @@ import { adjacency } from './adjacency.js'
 // assets arrive. No readback, base-pose rewrite or GPU allocation per tick.
 const LANES = 128
 const STRIDE = 40
-const CAPACITY = 524288
+// All ten groups are resident after changing outfits. The complete
+// hands and clothing need 540,358 vertices and 3,192,120 corners.
+// Size one page for the whole selection to avoid a second allocation.
+export const PAGE_VERTICES = 544 * 1024
+const CAPACITY = PAGE_VERTICES
 const SLOTS = 256
 const JOINTS = 256
 const WORLD = 1 << 22

@@ -17,6 +17,7 @@ struct Frame {
   optics: vec4f,   // light span, shadow texel, filter footprint, diffusion
   centre: array<vec4f, 7>,
   conic: array<vec4f, 7>,
+  palms: array<vec4f, 80>,  // 20 segments per hand, two endpoints per segment
 }
 @group(0) @binding(0) var<uniform> scene: Frame;
 

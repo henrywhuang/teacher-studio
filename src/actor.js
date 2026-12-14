@@ -1,4 +1,5 @@
 import { prepareNormalSupport } from './deform/adjacency.js'
+import { handLight } from './deform/hand-light.js'
 import { crownGuide } from './crown.js'
 import { cameraSupport } from './bounds.js'
 import { fitGarment } from './fit/index.js'
@@ -7,7 +8,11 @@ import { planLook, fetchAsset, getAtlas, bytesFor } from './resources.js'
 import { unpackVoice, addVoice } from './voice.js'
 import { Group, Vector3, Texture } from 'three'
 import { makeSurface, readPack } from './pack.js'
-import { defaults, oral } from './model.js'
+import { defaults, oral, isLesson } from './model.js'
+import { teachingPath } from './stage/teaching.js'
+import { Grip } from './grip.js'
+import { fingerSolver } from './fingers.js'
+import { articulateJaw, retraction } from './jaw.js'
 import { armChains, adjustReach, glove, placeGlove } from './clearance.js'
 
 const clamp = (x, l, h) => Math.min(h, Math.max(l, x))
@@ -55,25 +60,6 @@ function addPacked(out, raw, id, k) {
     out[p + 1] += k * v[b + 1]
     out[p + 2] += k * v[b + 2]
   }
-}
-// Cuffs use the actual wrist volume evaluated with and without a
-// bracelet. Keep this independent of the gesture and sleeve animation.
-function adjustCuff(out, id, pack, pose, frame, exercise) {
-  if (!pack) return
-  const { frames, sets, units } = pack.meta
-  const sample = (key, opacity) => {
-    const k = ((Number(exercise) - sets[key]) * opacity) / units
-    if (k) addPacked(out, pack.blocks, key + '.' + id, k)
-  }
-  if (!frames) {
-    sample(pose, 1)
-    return
-  }
-  let i = 0
-  while (i < frames.length - 2 && frame > frames[i + 1]) i++
-  const f = (frame - frames[i]) / (frames[i + 1] - frames[i])
-  sample(frames[i], 1 - f)
-  sample(frames[i + 1], f)
 }
 function addFrame(out, id, t) {
   const data = t.parts.get(id)
@@ -204,6 +190,7 @@ function facialWeights(s, ac, v) {
       basis('Jaw', jaw, 0.25)
       basis('Funnel', p, 0.25)
     }
+    if (s.dentition) add('Retraction@1', retraction(v))
     basis('Seal', v.Seal)
     basis('LowerLip', v.LowerLip * (1 - v.Seal))
     for (const key of ['Smile', 'Spread', 'Tongue']) basis(key, v[key])
@@ -361,6 +348,7 @@ export async function createActor(options = {}, onSurface = () => {}) {
     M = new Float32Array(n * 12)
   const solver = options.deformer
   const arms = armChains(meta.bones)
+  const poseDigits = fingerSolver(n)
   const thorax = meta.bones.indexOf('Thorax')
   if (thorax < 0) throw Error('角色缺少胸椎關節。')
   const surfaces = [],
@@ -380,6 +368,7 @@ export async function createActor(options = {}, onSurface = () => {}) {
     priorR = -1,
     lastClock = -1,
     windTime = 0
+  const grip = { L: new Grip(), R: new Grip() }
   const blinkStart = { L: -20, R: -20 }
   let queued = null,
     dirty = true
@@ -402,7 +391,7 @@ export async function createActor(options = {}, onSurface = () => {}) {
         : readPack(path)
     const job = loading
       .then((pack) => {
-        if (path.startsWith('takes/') && !path.endsWith('/rig.bin') && !path.endsWith('/cuffs.bin'))
+        if (path.startsWith('takes/') && !path.endsWith('/rig.bin'))
           return decodeTrack(pack)
         return pack
       })
@@ -422,7 +411,16 @@ export async function createActor(options = {}, onSurface = () => {}) {
       const base = source.blocks[id + '.position']
       if (surf.area === 'head' && atlas) surf.map = atlas
       const hand = surf.area === 'hand' ? glove(base, meta.marks['hand.' + surf.side][3]) : null
+      if (hand) {
+        // A point rigidly attached to the wrist. Capture the centre once
+        // in bind space so opening the fingers cannot reframe the palm.
+        const centre = surf.mesh.geometry.boundingBox.getCenter(new Vector3())
+        const key = 'palm.' + surf.side
+        meta.marks[key] = [meta.marks['hand.' + surf.side][0], ...centre.toArray()]
+        marks[key] = new Vector3()
+      }
       const bone = source.blocks[id + '.bone']
+      if (hand) surf.occluders = handLight(base, bone, meta.bones, surf.side)
       const tailor = armholes(surf)
       const fit = fitGarment(surf, base, bone, meta, source)
       if (solver) {
@@ -458,7 +456,7 @@ export async function createActor(options = {}, onSurface = () => {}) {
     if (disposed) return
     const id = ++serial
     const state = structuredClone(actor)
-    const { groups, key, exercise, manualLips, urls } = planLook(state, meta, !!solver)
+    const { groups, key, manualLips, urls } = planLook(state, meta, !!solver)
     const packs = {},
       total = Object.values(urls).reduce((sum, path) => sum + bytesFor(path), 0)
     let done = 0
@@ -478,7 +476,12 @@ export async function createActor(options = {}, onSurface = () => {}) {
       packs.face = { meta: face.meta, blocks: { ...face.blocks, ...packs.eyes.blocks } }
     }
     for (const item of items) item.s.mesh.visible = groups.includes(item.s.wardrobe)
-    active = { state, packs, groups, manualLips, exercise, key }
+    const track = isLesson(state.clip) ? teachingPath(state.clip, meta, packs.action, matrices) : null
+    const animateHands = state.animate && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (!packs.hands && animateHands && (grip.L.active || grip.R.active)) packs.hands = active?.packs.hands
+    for (const side of ['L', 'R'])
+      grip[side].set(state.hands[side], packs.hands?.meta.fistPath, animateHands, state['curl' + side])
+    active = { state, packs, groups, manualLips, key, track }
     dirty = rebuild = true
   }
   let controls = {}
@@ -521,12 +524,17 @@ export async function createActor(options = {}, onSurface = () => {}) {
     }
     controls = v
     const faceChange = changing || dirty || priorL !== v['Blink.L'] || priorR !== v['Blink.R']
-    const moved = faceChange || flowing
+    const dt = oldClock < 0 ? 0 : Math.max(0, elapsed - oldClock)
+    const left = grip.L.advance(dt), right = grip.R.advance(dt)
+    const gripping = left || right
+    const moved = faceChange || flowing || gripping
     const motionChanged = motion && lastFrame !== f
     if (moved) {
-      if (changing) {
+      if (changing || gripping) {
         matrices(M, act.blocks.rig, f, n)
-        adjustReach(M, arms, ac)
+        adjustReach(M, arms, ac, grip)
+        poseDigits(M, a.hands, grip)
+        if (meta.dentition) articulateJaw(M, meta.dentition, v)
         anchors(marks, meta, M)
       }
       const weights = facialWeights(meta, ac, v)
@@ -546,12 +554,13 @@ export async function createActor(options = {}, onSurface = () => {}) {
         if (!s.mesh.visible) continue
         const facial = x.ordinal < 39,
           windable = s.area === 'ponytail' || s.area === 'fringe'
-        if (!changing && !(facial && faceChange) && !(windable && flowing)) continue
+        if (!changing && !gripping && !(facial && faceChange) && !(windable && flowing)) continue
         const p = x.working
         const localChanged =
           rebuild ||
+          (x.hand && (s.side === 'L' ? left : right)) ||
           (facial && faceChange && x.expressive) ||
-          (motionChanged && (tracks[s.wardrobe].parts.has(s.id) || (x.hand && a.cuffs)))
+          (motionChanged && tracks[s.wardrobe].parts.has(s.id))
         if (localChanged) {
           p.set(x.base)
           if (facial && speech) addFrame(p, s.id, tracks.voice)
@@ -564,14 +573,15 @@ export async function createActor(options = {}, onSurface = () => {}) {
             const amount = clamp(ac.wind.CrownLift, -1, 1)
             for (let j = 0; j < p.length; j++) p[j] += amount * guide[j]
           }
-          if (x.hand) adjustCuff(p, s.id, a.cuffs, active.key, f, active.exercise)
-          if (x.hand && ac.hands[s.side] !== 'rest') {
+          if (x.hand && grip[s.side].active) {
             const target = x.hand.work
             target.set(x.base)
-            addPacked(target, a.hands.blocks, ac.hands[s.side] + '.' + s.id, 1 / a.hands.meta.units)
-            placeGlove(x.hand, p)
+            grip[s.side].pose(target, a.hands, s.id, addPacked)
+            placeGlove(x.hand, p, grip[s.side].palmWeight())
           }
-          if (facial)
+          // Named GLB sliders also carry a neutral-jaw dental delta.
+          // In this player all enamel is rigid on the actual joint.
+          if (facial && !(meta.dentition && s.area === 'teeth'))
             for (const [key, val] of weights) {
               const q =
                 key.startsWith('GazeY') && s.area !== 'iris'
@@ -580,6 +590,7 @@ export async function createActor(options = {}, onSurface = () => {}) {
               addPacked(p, a.face.blocks, key + '.' + s.id, q / a.face.meta.units)
             }
         }
+        if (x.hand) s.occluders.update(M)
         poseSurface(x, M, ac.wind, windTime, fan, ac, solver, !!localChanged, thorax * 12)
       }
       dirty = rebuild = false
@@ -589,7 +600,9 @@ export async function createActor(options = {}, onSurface = () => {}) {
     }
     return {
       moved,
-      motionChanged,
+      motionChanged: motionChanged || gripping,
+      track: active.track,
+      frame: f,
       points: marks,
       funnel: v.Funnel,
       blinkL: v['Blink.L'],

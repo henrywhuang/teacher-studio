@@ -1,3 +1,5 @@
+import { teachingShadows } from '../stage/teaching.js'
+import { PALM_FLOATS } from '../deform/hand-light.js'
 import { Vector3 } from 'three'
 import { far, near } from '../stage/camera.js'
 
@@ -119,8 +121,9 @@ function floor(data, shot, points, surfaces) {
   footprint(data, 6, shot, x * centre, y * centre, 1, 0, width, 0.195, 0.044, Math.min(0.142, sum * 0.141))
 }
 
+export const FRAME_FLOATS = 144 + 2 * PALM_FLOATS
 export class Frame {
-  data = new Float32Array(144)
+  data = new Float32Array(FRAME_FLOATS)
   key = new Vector3()
   vector = new Vector3()
   origin = new Vector3()
@@ -208,7 +211,11 @@ export class Frame {
     data[85] = 1 / shadowSize
     data[86] = (0.88 * height) / h
     data[87] = Math.max(0.96, Math.min(2.7, (0.00245 * lh) / height))
-    floor(data, shot, points, surfaces)
+    if (tick.track) teachingShadows(points, surfaces, (i, ...args) => footprint(data, i, shot, ...args))
+    else floor(data, shot, points, surfaces)
+    for (const s of surfaces) {
+      if (s.occluders) data.set(s.occluders.field, 144 + (s.side === 'L' ? PALM_FLOATS : 0))
+    }
     queue.writeBuffer(this.uniform, 0, data)
   }
 

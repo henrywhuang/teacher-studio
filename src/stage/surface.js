@@ -49,6 +49,21 @@ attribute vec3 cloth;
 attribute vec3 cut;
 attribute vec3 stitch;
 attribute float mask;
+#ifdef PALM_LIGHT
+uniform vec4 uPalm[40];
+float palmShade(vec3 p,vec3 n) {
+  float sum = 0.;
+  for (int j=0;j<40;j+=2) {
+    vec4 a = uPalm[j], b = uPalm[j+1];
+    vec3 axis = b.xyz-a.xyz;
+    vec3 d = a.xyz-p+axis*clamp(dot(p-a.xyz,axis)*b.w,0.,1.);
+    float q = 1./max(dot(d,d),1.e-10);
+    float fraction = clamp(a.w*q,0.,1.);
+    sum += max(0.,dot(n,d))*sqrt(q*fraction)*fraction;
+  }
+  return sum/(.66+sum);
+}
+#endif
 #ifdef FINE_FIBRE
 attribute vec4 radial;
 uniform float uFootprint;
@@ -68,6 +83,9 @@ void main() {
   vClosure = lidColor - color.rgb;
   vThread = cloth;
   vCut = cut;
+  #ifdef PALM_LIGHT
+    vCut.x = palmShade(position,normal);
+  #endif
   vStitch = stitch;
   vTexture = vec3(uv, mask);
 
@@ -275,8 +293,8 @@ vec3 studioFill(vec3 colour, vec3 n, float ambient, float facing,
     bank = .046*n.x + .064*diagonal + .067*edge + .021*n.z - .023;
     rgb *= (1.-shade)*mix(vec3(.955,.94,.91),vec3(1.066,1.075,1.065),umber);
   }
-  if (uSurface == 3 || uSurface == 4) {
-    // At floor level the warm return is weaker than at the raised palm.
+  if (uSurface == 4) {
+    // Reflected light reaching the ankle fades towards the floor.
     float high = smoothstep(.19,1.23,vPos.z);
     float fill = .95*deficit + .056*n.y + .11*n.z - .117*slope - .085*edge;
     bank = fill + mix(-.026,.104,high) - .042*diagonal - .065*n.z*n.z;
@@ -299,7 +317,7 @@ vec3 verticalFill(vec3 colour, vec3 n, float facing, vec3 forward) {
     float flux = (1. - smoothstep(.04,.48,forward.z))*sky*(.084+.024*n.z-.012*edge);
     answer += flux*vec3(.83,1.,1.067);
   }
-  if (uSurface == 3 || uSurface == 4) {
+  if (uSurface == 4) {
     float reach = smoothstep(.25,1.35,vPos.z);
     answer *= 1. + sky*(.036*(1.-reach)-.112*reach*max(0.,n.z));
   }
@@ -335,6 +353,13 @@ void main() {
   float backlight = smoothstep(.08,.86,-dot(forward,uView));
   float roundLip = smoothstep(.1,.81,uFunnel);
   vec3 pigment = vPaint;
+  if (uSurface == 3) {
+    float d=abs(fract(vThread.x+.5)-.5), gate=sat(vThread.y+.43*vThread.z);
+    float soft=1.-smoothstep(.024,.104,abs(fwidth(vThread.x)));
+    float folds=1.-smoothstep(0.,.031,d)+.4*(1.-smoothstep(0.,.019,abs(d-.064)));
+    pigment*=1.-gate*(1.-smoothstep(0.,.232,d))*vec3(.01,.055,.075);
+    pigment*=1.-gate*soft*folds*vec3(.065,.102,.12);
+  }
   vec3 rgb;
   if (uSurface <= 4) {
     if (uSurface == 1) {
@@ -424,6 +449,17 @@ void main() {
       rgb *= 1. - vec3(.078,.082,.081)*softbox*uGroom;
       rgb *= 1. - vec3(.036,.034,.036)*throat*backlight*uGroom;
     }
+    if (uSurface == 3) {
+      // Second-order diffuse irradiance from the studio lights. Coefficients
+      // are fixed in scene space for every posture. The soft shadow field
+      // follows the actual knuckles, palm and pads, even between gestures.
+      float linear = dot(n,vec3(-.055,.060,.189));
+      float mixed = dot(n*n.yzx,vec3(-.090,-.060,.046));
+      float axial = dot(n.xy*n.xy,vec2(-.050,.044));
+      float light = 0.985 + 1.02*(linear+mixed+axial);
+      vec3 relief = vec3(1.) - vCut.x*vec3(.71,.83,.91)*0.86;
+      rgb = (pigment*vec3(.986,1.,1.017)*light + vec3(1.,.90,.82)*(.014*sheen+.012*grazing+.011*rim))*relief;
+    }
   } else if (uSurface == 5) {
     rgb = pigment * (.898 + .102 * ambient);
     rgb += vec3(.02) * grazing;
@@ -432,14 +468,23 @@ void main() {
   } else if (uSurface == 7 || uSurface == 8) {
     rgb = pigment * (.83 + .17 * ambient);
   } else if (uSurface == 9) {
-    rgb = pigment * vec3(1.014,.97,.978) * (.974 + .026*ambient) + .014*sheen;
+    float number=abs(vThread.x);
+    float ahead=sat(dot(n,forward));
+    float incisal=smoothstep(.48,.90,vThread.y);
+    float occlusion=1.-.174*pow(sat(vThread.z),7.)-.081*(1.-incisal);
+    float depth=1.-.297*smoothstep(2.74,4.34,number)-.023*smoothstep(5.,7.,number);
+    float light=.738+.319*ahead+.039*max(0.,-dot(n,uCrown))-.014*smoothstep(1.,2.9,number)+.074*smoothstep(3.,4.,number);
+    vec3 warm=mix(vec3(1.038,1.075,1.108),vec3(1.075,.984,.965),smoothstep(2.48,4.2,number));
+    rgb=pigment*warm*occlusion*depth*light*(vThread.x<0.?.966:1.);
+    rgb+=vec3(.037,.035,.034)*sheen*incisal*depth;
+    if(number<.5)rgb=pigment*(.58+.60*ahead)*(vThread.y>0.?1.:.83);
   } else if (uSurface == 10) {
     vec3 tone = mix(vec3(.56,.231,.33),vec3(1.08,1.045,1.11),roundLip);
     rgb = pigment * tone * (.65 + .35*ambient);
+    if(vThread.x>.5)rgb=mix(vec3(.469,.194,.197),pigment*vec3(.93,.99,1.),roundLip)*(.72+.28*ambient);
   } else if (uSurface == 21) {
-    vec3 tone = mix(vec3(2.12,1.92,2.13),vec3(1.12,1.07,1.10),roundLip);
-    rgb = pigment * tone * (.82 + .18*ambient);
-    rgb += vec3(.066,.044,.048)*sheen;
+    vec3 tissue = mix(pigment*.93,vThread*vec3(1.07,1.035,1.08),roundLip);
+    rgb = tissue*(.74+.26*ambient) + vec3(.051,.036,.036)*sheen;
   } else if (uSurface == 11 || uSurface == 12) {
     vec3 lit = hairLight(pigment * (.47 + ambient*.54), n, halfDir, sheen);
     rgb = lit + vec3(.098,.089,.087) * rim;
@@ -495,7 +540,7 @@ void main() {
   }
   rgb *= .79 + .21 * smoothstep(.0005,.034,vPos.z);
   float rear = smoothstep(-.48,.91,n.y);
-  if (uSurface == 3 || uSurface == 4)
+  if (uSurface == 4)
     rgb *= vec3(.945,.965,.976)-vec3(.156,.146,.14)*rear;
   if (uSurface == 14 && uPattern == 6)
     rgb *= vec3(.882,.909,.906)-vec3(.041,.039,.039)*rear;
@@ -584,13 +629,14 @@ export function dressSurface(surface, lights) {
   if (surface.id === 'p64') lensCoordinates(mesh.geometry)
   const fine = !!mesh.geometry.attributes.radial
   const material = new ShaderMaterial({
-    defines: fine ? { FINE_FIBRE: 1 } : {},
+    defines: fine ? { FINE_FIBRE: 1 } : surface.occluders ? { PALM_LIGHT: 1 } : {},
     name: 'Satin · ' + area,
     vertexShader,
     fragmentShader,
     uniforms: {
       ...lights,
       uAtlas: { value: map },
+      uPalm: { value: surface.occluders?.field },
       uPaint: { value: map && mesh.geometry.attributes.mask ? 1 : 0 },
       uPattern: { value: pattern(surface) },
       uWeave: { value: kinds[area] === 14 ? yarnScale(mesh.geometry) : 0 },

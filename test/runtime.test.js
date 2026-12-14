@@ -50,8 +50,8 @@ test('clip and outfit changes keep the same articulated face and hands', async (
     face = get('p0').slice()
   pose.outfit.watch = true
   await frame()
-  assert(loaded.has('assets/cuffs.bin'))
-  assert(difference(get('p89'), wrist) > 0.001)
+  assert(!loaded.has('assets/cuffs.bin'))
+  assert.equal(difference(get('p89'), wrist), 0)
   assert.equal(difference(get('p0'), face), 0)
   pose.outfit.suit = ''
   pose.outfit.top = 'knit'

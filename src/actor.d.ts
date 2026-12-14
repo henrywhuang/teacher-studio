@@ -31,6 +31,7 @@ export type Area =
   | 'button'
   | 'detail'
 export interface Surface {
+  occluders?: { field: Float32Array; update: (transforms: Float32Array) => void }
   /** Unique id. Use area for shading. All coordinates are world metres: +Z up, front is −Y. */
   id: string
   area: Area
@@ -48,6 +49,15 @@ export interface Surface {
 }
 export interface Tick {
   moved: boolean
+  motionChanged: boolean
+  frame: number
+  track: null | {
+    clip: string
+    frames: number
+    stride: number
+    points: Float32Array
+    path: Float32Array
+  }
   funnel: number
   blinkL: number
   blinkR: number

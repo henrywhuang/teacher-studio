@@ -13,7 +13,8 @@ export type Pose =
   | 'Goddess'
   | 'Warrior3'
   | 'SideBend'
-export type Motion = 'Goddess' | 'Warrior' | 'Chair' | 'Speech'
+export type Lesson = 'Walk' | 'Jump' | 'Explain' | 'Point' | 'Wave' | 'Encourage'
+export type Motion = 'Goddess' | 'Warrior' | 'Chair' | 'Speech' | Lesson
 export type Gesture = 'rest' | 'relax' | 'wave' | 'point' | 'overlap' | 'present' | 'fist' | 'halt'
 export type Viseme = 'Rest' | 'Smile' | 'MBP' | 'FV' | 'LTD' | 'A' | 'E' | 'I' | 'O' | 'U'
 export type Channel =
@@ -47,6 +48,9 @@ export interface Actor {
     hair: boolean
   }
   hands: { L: Gesture; R: Gesture }
+  /** Optional position on the articulated relax-to-fist path, from 0 to 1. */
+  curlL?: number
+  curlR?: number
   /** null inherits the source pose or clip. 'Rest' is an explicit neutral override. */
   viseme: Viseme | null
   face: Partial<Record<Channel, number>>

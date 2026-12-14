@@ -6,6 +6,23 @@
 
 [女神式 · 瑜伽服](https://henrywhuang.github.io/teacher-studio/?quality=detail#p=Goddess&lens=body&set=yoga&w=0)　·　[女神式 · 分體穿搭](https://henrywhuang.github.io/teacher-studio/?quality=detail#p=Goddess&top=knit&pants=navy&lens=body)　·　[側面發音](https://henrywhuang.github.io/teacher-studio/?quality=detail#c=Speech&az=90&lens=head&go=1)
 
+## 常用教學動作
+
+打開「動作」就能選擇六段演出。每段都可暫停或慢放，拖曳時間軸檢視個別動作。
+
+| 互動演出 | 長度 | 觀察重點 |
+| --- | ---: | --- |
+| [向前走](https://henrywhuang.github.io/teacher-studio/#c=Walk&go=1) | 4 秒 | 前進約 2.4 公尺。寬幅畫面保留完整步程，窄幅畫面跟著老師移動。 |
+| [輕跳一下](https://henrywhuang.github.io/teacher-studio/#c=Jump&go=1) | 2.4 秒 | 固定地面與鏡頭，觀察下蹲、起跳、落地。 |
+| [雙手講解](https://henrywhuang.github.io/teacher-studio/#c=Explain&go=1) | 5 秒 | 雙手交替攤開，帶出講解節奏。 |
+| [指向上方](https://henrywhuang.github.io/teacher-studio/#c=Point&go=1) | 4 秒 | 右手指向老師自己的右上方。 |
+| [揮手招呼](https://henrywhuang.github.io/teacher-studio/#c=Wave&go=1) | 4 秒 | 觀察手掌轉向與手腕的揮動。 |
+| [握拳鼓勵](https://henrywhuang.github.io/teacher-studio/#c=Encourage&go=1) | 3 秒 | 右手握拳，向上帶動前臂。 |
+
+教學動作預設穿藍色西裝、白上衣、灰色長褲並佩戴手錶。想保留自己的造型，可以在「穿搭」開啟「切換動作時保留穿搭」。進入新教學片段時雙手跟隨原有動作。到「手勢」可分別改動雙手，點選「原姿」即可跟回演出。「放鬆」和「握拳」之間的過渡約 0.55 秒，途中點回另一項可反向播放。從「原姿」直接切到握拳時，預留約 0.23 秒讓掌指鬆開、雙臂移到合適位置。
+
+打開[左手近景](https://henrywhuang.github.io/teacher-studio/?quality=detail#p=Goddess&set=yoga&lens=hand.L&l=fist&curlL=0.62&az=42&el=4&w=0&Wind=0)，在「手勢」選「左手」。拖曳「握拳程度」可停在放鬆至握緊之間的任意進度。換成右手時會保留左手的設定。兩手的進度與鏡位都可以分享。
+
 ## 逛逛舞台
 
 | 功能 | 玩法 |
@@ -27,7 +44,7 @@
 
 ## 觀賞短片
 
-五段演出共有 17 個鏡位。每段可以直接在短片播放器中觀看，也可以切換至同一進度的 3D 舞台。
+影片按演出分組，部分演出提供多個鏡位。每段可以直接在短片播放器中觀看，也可以切換至同一進度的 3D 舞台。
 
 | 動作 | 鏡位 | 長度 |
 | --- | --- | --- |
@@ -36,12 +53,20 @@
 | [戰士二式](https://henrywhuang.github.io/teacher-studio/#film=Warrior-main) | 主鏡頭、正面、側面、背面 | 約 5 秒 |
 | [戰士二式縮步](https://henrywhuang.github.io/teacher-studio/#film=WarriorShort-main) | 主鏡頭 | 約 5 秒 |
 | [站立伸展](https://henrywhuang.github.io/teacher-studio/#film=Chair-main) | 主鏡頭、正面、側面、背面 | 約 5 秒 |
+| [走向前方](https://henrywhuang.github.io/teacher-studio/#film=Walk-main) | 主鏡頭 | 約 4 秒 |
+| [輕跳一下](https://henrywhuang.github.io/teacher-studio/#film=Jump-main) | 主鏡頭 | 約 2.4 秒 |
+| [攤手講解](https://henrywhuang.github.io/teacher-studio/#film=Explain-main) | 主鏡頭 | 約 5 秒 |
+| [指向重點](https://henrywhuang.github.io/teacher-studio/#film=Point-main) | 主鏡頭 | 約 4 秒 |
+| [揮手問好](https://henrywhuang.github.io/teacher-studio/#film=Wave-main) | 主鏡頭 | 約 4 秒 |
+| [握拳鼓勵](https://henrywhuang.github.io/teacher-studio/#film=Encourage-main) | 主鏡頭 | 約 3 秒 |
 
 短片使用裝置原生播放器，切換同一動作的機位時保留時間進度。按「用 3D 演出」可以在同一段進度回到互動角色。關閉短片則會回到原有的舞台設定。短片連結會保留機位與時間點。影片和發音示範均為無聲。
 
 從短片連結進入時，播放器會先載入影片。按「用 3D 演出」才會下載互動角色。全站使用站內資源，無需登入或後端服務。
 
 ## 畫質和效能
+
+角色共用 99 根動畫骨骼。每隻手有 19 根掌指骨，保留 14,474 個頂點與掌指間的連接。調整手勢時，手指繞各自的關節旋轉，皮膚隨彎曲程度修正。上排牙齒隨頭部移動，下排跟著下顎開合和滑動。要看清口型，可以選「特寫」後拖動發音進度或切換單獨的口型。
 
 預設會透過 Canvas 的 WebGPU 介面繪製。骨架蒙皮、法線重建與髮絲半徑在 GPU 計算，口型、衣物鬆量及交互操作由 CPU 配合。陰影、細髮、衣料和皮膚分開著色。片段依照播放和穿搭選項載入，純風場更新沿用已上傳的髮束座標。
 
@@ -51,7 +76,7 @@
 
 ## 下載動畫模型
 
-「下載模型」提供五段獨立的 glTF 2.0 二進位模型。每個檔案有骨架、蒙皮、動作與內嵌材質，可直接匯入 Blender。說話檔中的 Face 另有九個具名口型可供重新編排。詳見[動畫與口型操作](public/films/models/README.md)。
+「下載模型」提供各段獨立的 glTF 2.0 二進位模型。每個檔案有骨架、蒙皮、動作與內嵌材質，可直接匯入 Blender。說話檔中的 Face 另有九個具名口型可供重新編排。詳見[動畫與口型操作](public/films/models/README.md)。
 
 舞台會載入目前穿搭和動作對應的網格與骨骼資料。短片使用 Blender Cycles 逐格算圖。下載的模型保留各段原有穿搭，不會帶出舞台上臨時調整的造型或表情。不同播放器的燈光、材質和毛髮邊緣會有差異。
 
@@ -78,9 +103,10 @@ npm run preview
 
 - `public/assets/` 保存角色表面、骨架、服裝、姿勢、逐格動作與表情資料。互動演出由瀏覽器計算 3D 幾何並繪製。
 - `src/actor.js` 與 `src/pack.js` 負責按需載入資料、套用骨架與變形。`src/deform/` 負責 WebGPU 變形，`src/gpu/` 實作原生渲染管線，`src/fit/` 處理服裝貼合，`src/stage/` 提供鏡頭及 WebGL 2 支援。
+- `src/stage/teaching.js` 依照 30 fps 骨骼軌跡設定教學鏡位與前後鞋底的接地陰影。`src/grip.js` 使用 `gestures.bin` 的 25 個手部取樣。
 - `src/model.js` 定義控制範圍和可分享的演出狀態。`src/panels.js` 與 `src/camera.js` 處理表演控制、視角和觸控。
 - `src/cinema.js` 與 `src/catalog.js` 處理短片播放、同動作切鏡和模型下載。
-- `public/films/index.json` 為影片索引陣列。每筆包含 `id`、`title`、`src`、動作 `group` 和機位 `angle`。可加 `yaw` 指定進入 3D 時的水平角度。支援的動作組為 `Speech`、`Goddess`、`Warrior`、`WarriorShort`、`Chair`。
+- `public/films/index.json` 為影片索引陣列。每筆包含 `id`、`title`、`src`、動作 `group` 和機位 `angle`。可加 `yaw`、`pitch` 指定進入 3D 時的水平角度及俯仰。支援的動作組為 `Speech`、`Goddess`、`Warrior`、`WarriorShort`、`Chair`、`Walk`、`Jump`、`Explain`、`Point`、`Wave`、`Encourage`。
 - `public/films/models.json` 為模型下載索引陣列。每筆包含 `id`、`title` 和 `src`。兩種索引的路徑均相對於 `public/films/`。空陣列會隱藏對應入口。
 - `test/` 使用 Node 原生測試，驗證姿勢與動作資料長度、臉部通道、穿搭、分享狀態和媒體路徑。
 

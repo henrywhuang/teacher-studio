@@ -3,7 +3,8 @@ import { headLenses } from './lenses.js'
 import { gestureIcon, garmentIcon, poseIcon } from './art.js'
 import {
   poses,
-  sequences,
+  lessonClips,
+  studioClips,
   rituals,
   gestures,
   tops,
@@ -55,10 +56,12 @@ function heroMotion(s) {
           'step-block',
         )
       : ''
-  const films = buttons(sequences, ([id, v]) => {
+  const clips = (entries) => buttons(entries, ([id, v]) => {
     const selected = a.clip === id
     return tile('clip', id, poseIcon(id), v.title, selected, `<small>${v.duration} s</small>`)
   })
+  const lessons = clips(lessonClips)
+  const play = subbutton('playAll', '全部連播 ' + icon('play', 11))
   const posesList = rituals
     .map((id) => tile('pose', id, poseIcon(id), poses[id], !a.clip && a.pose === id))
     .join('')
@@ -69,10 +72,11 @@ function heroMotion(s) {
     'four',
   )
   return (
+    (lessons ? section('常用教學動作', `<div class="choices lessons">${lessons}</div>`, play) : '') +
     section(
-      '動作片段',
-      `<div class="choices films">${films}</div>`,
-      subbutton('playAll', '連播 ' + icon('play', 11)),
+      lessons ? '發音與伸展' : '動作片段',
+      `<div class="choices films">${clips(studioClips)}</div>`,
+      lessons ? '' : play,
     ) +
     slim +
     section('瑜伽姿勢', `<div class="choices poses">${posesList}</div>`, subbutton('stand', '回到站姿')) +
@@ -173,6 +177,13 @@ function handPanel(s, ui) {
   const h = s.actor.hands
   const which = ui.hand
   const options = variants('hand-side', which, { LR: '雙手', L: '左手', R: '右手' })
+  const amount = (side) => h[side] === 'fist' ? (s.actor['curl' + side] ?? 1) : h[side] === 'relax' ? 0 : null
+  const separate = which === 'LR' && (h.L !== h.R || amount('L') !== amount('R'))
+  const q = separate ? null : amount(which[0])
+  const label = q == null ? (separate ? '左右分開' : '跟隨手勢') : Math.round(q * 100) + '%'
+  const control = `<label class="slider grip"><span>握拳程度<output data-grip-label>${label}</output></span>
+    <input aria-label="握拳程度" data-grip type="range" min="0" max="100" step="1"
+      style="--pct:${Math.round((q ?? 0) * 100)}%" value="${Math.round((q ?? 0) * 100)}"></label>`
   const all = buttons(gestures, ([id, n]) => {
     const is = which === 'LR' ? h.L === id && h.R === id : h[which] === id
     return tile('gesture', id, gestureIcon(id), n, is)
@@ -180,7 +191,7 @@ function handPanel(s, ui) {
   return (
     section(
       '手勢',
-      options + `<div class="choices hand-options">${all}</div>`,
+      options + `<div class="choices hand-options">${all}</div>` + control,
       subbutton('relax', '還原雙手'),
     ) +
     section(
@@ -189,7 +200,7 @@ function handPanel(s, ui) {
  <button data-focus="hand.L" aria-label="近看左手" ${selected(s.camera.focus === 'hand.L')}>左手</button>
  <button data-focus="hand.R" aria-label="近看右手" ${selected(s.camera.focus === 'hand.R')}>右手</button>
  <button data-focus="body" ${selected(s.camera.focus === 'body')}>全身</button>
- </div><p class="notice">左右以角色自身為準。</p>`,
+ </div><p class="notice">左右以角色自身為準。${s.actor.clip ? '選「原姿」讓手指跟隨片段。' : ''}</p>`,
     )
   )
 }

@@ -14,7 +14,7 @@ export function armChains(names) {
   return arms
 }
 
-export function adjustReach(m, arms, actor) {
+export function adjustReach(m, arms, actor, grip) {
   const pose = actor.pose
   for (const side of ['L', 'R']) {
     const gesture = actor.hands[side],
@@ -22,21 +22,21 @@ export function adjustReach(m, arms, actor) {
     const sign = side === 'L' ? 1 : -1
     let angle = 0,
       forward = false
-    if (pose === 'Tree' && altered) angle = sign * 6.2
-    if (pose === 'SideBend' && altered) angle = sign * 2.7
-    if (
-      pose === 'Triangle' &&
-      side === 'R' &&
-      (altered || (!actor.outfit.suit && actor.outfit.pants === 'navy'))
-    ) {
-      angle = -3.6
+    const hand = grip?.[side]
+    // The two palms must part before their knuckles roll. Use one
+    // reversible shoulder arc when entering or leaving a captured pose.
+    const lift = hand?.separation ?? Number(altered)
+    if (pose === 'Tree') angle = sign * 6.2 * lift
+    if (pose === 'SideBend') angle = sign * 2.7 * lift
+    if (pose === 'Triangle' && side === 'R') {
+      const trousers = !actor.outfit.suit && actor.outfit.pants === 'navy'
+      angle = -3.6 * (trousers ? 1 : lift)
       forward = true
     }
-    if (
-      (actor.clip === 'Speech' || ['Rest', 'Front', 'Back', 'Portrait', 'Mountain'].includes(pose)) &&
-      (gesture === 'point' || gesture === 'fist')
-    )
-      angle = -sign * 2
+    if (actor.clip === 'Speech' || ['Rest', 'Front', 'Back', 'Portrait', 'Mountain'].includes(pose)) {
+      const reach = gesture === 'point' ? 1 : smooth((grip?.[side].value ?? Number(gesture === 'fist')) / 0.36)
+      angle = -sign * 2 * reach
+    }
     if (!angle) continue
     const { start, end } = arms[side]
     const p = start * 12
@@ -68,15 +68,17 @@ export function adjustReach(m, arms, actor) {
 // new gesture, blended in the hand's bind frame to avoid a cut at the wrist.
 export function glove(base, z) {
   const falloff = new Float32Array(base.length / 3)
-  for (let i = 0; i < falloff.length; i++) falloff[i] = smooth((z - base[3 * i + 2] - 0.007) / 0.047)
+  // Measured from the carpal pivot (metres). The 2–7 mm ramp stays
+  // clear of the cuff while preserving the first metacarpal rotation.
+  for (let i = 0; i < falloff.length; i++) falloff[i] = smooth((z - base[3 * i + 2] - 0.002) / 0.005)
   return { work: base.slice(), falloff }
 }
 
-export function placeGlove(fingers, current) {
+export function placeGlove(fingers, current, weight = 1) {
   const { work, falloff } = fingers
   for (let i = 0; i < falloff.length; i++) {
     const j = i * 3,
-      t = falloff[i]
+      t = falloff[i] * weight
     current[j] += (work[j] - current[j]) * t
     current[j + 1] += (work[j + 1] - current[j + 1]) * t
     current[j + 2] += (work[j + 2] - current[j + 2]) * t

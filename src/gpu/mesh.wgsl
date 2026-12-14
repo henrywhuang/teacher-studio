@@ -37,6 +37,22 @@ struct Surface {
   @location(8) coverage: f32,
 }
 
+// Projected solid angle of the moving knuckles and finger pads. Evaluate
+// at each hand vertex, once for the two hands, independently of the camera.
+fn palmShade(p: vec3f, n: vec3f) -> f32 {
+  var sum = 0.;
+  for (var j=0u; j<40u; j+=2u) {
+    let a = scene.palms[paint.pattern+j];
+    let b = scene.palms[paint.pattern+j+1u];
+    let axis = b.xyz-a.xyz;
+    let d = a.xyz-p+axis*sat(dot(p-a.xyz,axis)*b.w);
+    let q = 1./max(dot(d,d),1.e-10);
+    let fraction = sat(a.w*q);
+    sum += max(0.,dot(n,d))*sqrt(q*fraction)*fraction;
+  }
+  return sum/(.66+sum);
+}
+
 @vertex fn character(v: Vertex) -> Surface {
   var p = v.point;
   var coverage = 1.;
@@ -50,8 +66,10 @@ struct Surface {
     p += offset - scene.view.xyz * dot(scene.view.xyz,offset);
   }
   let clip = scene.camera * vec4f(p,1.);
+  var cut = v.cut;
+  if paint.kind == 3u { cut.x = palmShade(v.point,v.normal); }
   return Surface(clip, v.point, v.normal, v.colour.xyz, v.lid.xyz - v.colour.xyz,
-      v.thread, v.cut, v.stitch, v.chart, coverage);
+      v.thread, cut, v.stitch, v.chart, coverage);
 }
 
 fn bell(x: f32, centre: f32, width: f32) -> f32 {

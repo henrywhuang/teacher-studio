@@ -1,5 +1,6 @@
 import { Matrix4, OrthographicCamera, Vector3 } from 'three'
 import { travel } from './travel.js'
+import { teachingBounds } from './teaching.js'
 
 const radians = Math.PI / 180
 export const near = 0.1,
@@ -163,6 +164,17 @@ export function chooseShot(bounds, points, focus, right, up, towards, aspect) {
     return framePortrait(bounds, points, focus, right, up, towards, aspect)
   }
   const wrist = focus.startsWith('hand.')
+  const palm = wrist && points['palm.' + focus.at(-1)]
+  if (palm) {
+    // Hold the same physical field across the full curl, long fingers
+    // through fist. A guard covers unusual combinations of wrist and cuff.
+    const x = palm.dot(right), y = palm.dot(up)
+    const size = 0.344 / Math.min(1, aspect)
+    const reach = bounds ? Math.max(
+      (bounds.x1 - x) / aspect, (x - bounds.x0) / aspect, bounds.y1 - y, y - bounds.y0,
+    ) : 0
+    return { x, y, h: Math.max(size, reach * 2.1) }
+  }
   if (!bounds) {
     const anchor = points[focus] || points.head
     return { x: anchor.dot(right), y: anchor.dot(up), h: wrist ? 0.245 : 1.02 }
@@ -221,7 +233,9 @@ export class Framing {
     orbit(yaw, pitch, right, up, towards)
     if (tick.moved || !this.bounds) {
       const actual = frameBounds(surfaces, focus, right, up)
-      this.bounds = this.take && focus === 'body' ? takeBounds(this.take, right, up, actual) : actual
+      if (tick.track && (focus === 'body' || focus === 'feet'))
+        this.bounds = teachingBounds(tick.track, tick.frame, focus, right, up, aspect, actual)
+      else this.bounds = this.take && focus === 'body' ? takeBounds(this.take, right, up, actual) : actual
     }
     const shot = chooseShot(this.bounds, tick.points, focus, right, up, towards, aspect)
     this.height = shot.h / Math.max(0.05, zoom)

@@ -1,3 +1,4 @@
+import { teachingShadows } from './teaching.js'
 import { Illumination } from './illumination.js'
 import {
   BufferAttribute,
@@ -222,7 +223,8 @@ export class Composite {
   resolve(renderer, shot, tick, surfaces) {
     this.span.set(shot.width, shot.height)
     this.material.uniforms.uPitch.value = shot.towards.z
-    this.projectFeet(shot, tick, surfaces)
+    if (tick.track) teachingShadows(tick.points, surfaces, (i, ...args) => this.project(i, shot, ...args))
+    else this.projectFeet(shot, tick, surfaces)
     this.illumination.draw(renderer, this.scene, this.camera, this.final, shot)
     renderer.setRenderTarget(null)
     renderer.render(this.scene, this.camera)

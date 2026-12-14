@@ -923,6 +923,9 @@ input[type='range']:hover::-webkit-slider-thumb {
 .needle {
   transform-origin: 50%;
 }
+.slider.grip {
+  margin-top: 16px;
+}
 .slider {
   display: block;
   margin-top: 12px;
@@ -2210,5 +2213,57 @@ body.focus #feedback {
   #quality {
     padding: 0 8px;
     right: calc(var(--gap) + 39px);
+  }
+}
+
+/* Teaching gestures stay in two rows, including the narrow phone drawer. */
+.lessons button {
+  min-height: 68px;
+  gap: 3px;
+  padding: 6px 3px 8px;
+}
+.lessons button:not([aria-pressed='true']) {
+  background: #edf2f1;
+}
+.lessons button:nth-child(n+4):not([aria-pressed='true']) {
+  background: #f5efe7;
+}
+.lessons button .art {
+  height: clamp(46px, 6.3vh, 67px);
+}
+.lessons .label {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  font-weight: 560;
+  white-space: nowrap;
+}
+.lessons small {
+  color: var(--secondary);
+  font-size: 11px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.lessons .tick {
+  top: 5px;
+  right: 5px;
+  width: 15px;
+  height: 15px;
+}
+@media (max-width: 820px) and (min-height: 591px), (max-width: 640px) {
+  .lessons button .art {
+    height: clamp(28px, 5.3dvh, 45px);
+  }
+  .lessons button {
+    min-height: 51px;
+    padding: 4px 2px 5px;
+    gap: 1px;
+  }
+}
+@media (max-width: 370px), (min-width: 641px) and (max-height: 590px) {
+  .lessons small {
+    display: none;
   }
 }

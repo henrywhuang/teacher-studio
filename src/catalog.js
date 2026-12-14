@@ -1,6 +1,9 @@
+import { lessonClips } from './model.js'
+
 // Paths are always relative to the published site's films/ directory.
 const fileName = /^[\p{L}\p{N}_.() -]+(?:\/[\p{L}\p{N}_.() -]+)*$/u
 const groups = {
+  ...Object.fromEntries(Object.entries(lessonClips).map(([key, clip]) => [key, clip.title])),
   Speech: '發音示範',
   Goddess: '展臂起身',
   Warrior: '戰士二式',
@@ -52,8 +55,8 @@ export function catalog(data, kind = 'film') {
         label,
         caption: Object.hasOwn(groups, key) ? groups[key] : title,
         clip: Object.hasOwn(groups, key) ? (key === 'WarriorShort' ? 'Warrior' : key) : null,
-        yaw: Number.isFinite(row.yaw) ? Math.max(-180, Math.min(180, row.yaw)) : yaw,
-        pitch: Number.isFinite(row.pitch) ? Math.max(-90, Math.min(90, row.pitch)) : 0,
+        yaw: Number.isFinite(row.yaw) ? Math.max(-180, Math.min(180, row.yaw)) : (yaw ?? lessonClips[key]?.yaw ?? null),
+        pitch: Number.isFinite(row.pitch) ? Math.max(-90, Math.min(90, row.pitch)) : (lessonClips[key]?.pitch ?? 0),
       },
     ]
   })

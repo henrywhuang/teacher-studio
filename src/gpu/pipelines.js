@@ -1,3 +1,4 @@
+import { FRAME_FLOATS } from './frame.js'
 import frame from './frame.wgsl?raw'
 import mesh from './mesh.wgsl?raw'
 import fabric from './fabric.wgsl?raw'
@@ -40,7 +41,7 @@ function bindings(device) {
   const layout = (label, entries) => device.createBindGroupLayout({ label, entries })
   const sampler = (binding) => ({ binding, visibility: fragment, sampler: {} })
   const texture = (binding, extra = {}) => ({ binding, visibility: fragment, texture: extra })
-  const optics = { binding: 0, visibility: both, buffer: { minBindingSize: 576 } }
+  const optics = { binding: 0, visibility: both, buffer: { minBindingSize: 4 * FRAME_FLOATS } }
   const depth = texture(2, { sampleType: 'depth', multisampled: true })
   return {
     frame: layout('Camera and light', [optics]),

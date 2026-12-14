@@ -46,9 +46,9 @@ export function viewport(canvas, session) {
     if (value) hideTip()
     show()
   }
-  function reset(focus = current().focus, yaw = 0) {
+  function reset(focus = current().focus, yaw = 0, pitch = 0) {
     spin(false)
-    camera({ focus, yaw, pitch: 0, zoom: 1, x: 0, y: 0 })
+    camera({ focus, yaw, pitch, zoom: 1, x: 0, y: 0 })
   }
   // A new crop of the current camera keeps both axes, including top
   // and underside views. Only choosing a different pose resets the orbit.

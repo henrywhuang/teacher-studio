@@ -15,7 +15,7 @@ function version(folder) {
   return h.digest('hex').slice(0, 16)
 }
 
-const { atlas, eyeLayer, cuffs } = JSON.parse(readFileSync('public/assets/scene.json', 'utf8'))
+const { atlas, eyeLayer } = JSON.parse(readFileSync('public/assets/scene.json', 'utf8'))
 const revision = version('public/assets')
 const sizes = {}
 for (const name of readdirSync('public/assets', { recursive: true }).sort()) {
@@ -49,7 +49,7 @@ const earlyLook = {
 export default defineConfig({
   plugins: [earlyLook],
   define: {
-    __BOOT_LOOK__: JSON.stringify({ atlas, eyeLayer, cuffs }),
+    __BOOT_LOOK__: JSON.stringify({ atlas, eyeLayer }),
     __PACK_BYTES__: JSON.stringify(sizes),
     __STUDIO_REVISION__: JSON.stringify(revision),
     __FILMS_REVISION__: JSON.stringify(version('public/films')),

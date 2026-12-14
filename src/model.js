@@ -1,9 +1,32 @@
-export const sequences = {
+// Motions carry one final pose sample after the last 30 Hz interval.
+function lesson(title, frames, yaw, pitch = 3) {
+  return { title, duration: (frames - 1) / 30, frames, focus: 'body', yaw, pitch, pose: 'Rest' }
+}
+
+export const lessons = {
+  Walk: lesson('向前走', 121, -55, 4),
+  Jump: lesson('輕跳一下', 73, -20),
+  Explain: lesson('雙手講解', 151, 0),
+  Point: lesson('指向上方', 121, -20),
+  Wave: lesson('揮手招呼', 121, -10),
+  Encourage: lesson('握拳鼓勵', 91, -18),
+}
+
+export const isLesson = (clip) => Object.hasOwn(lessons, clip)
+export const studioClips = {
   Speech: { title: '發音示範', duration: 7.2, frames: 216, focus: 'bust', yaw: 0, pose: 'Front' },
   Goddess: { title: '展臂起身', duration: 5, frames: 151, focus: 'body', yaw: -18, pose: 'Goddess' },
   Warrior: { title: '移重回望', duration: 5, frames: 151, focus: 'body', yaw: -27, pose: 'Warrior' },
   Chair: { title: '站立伸展', duration: 5, frames: 151, focus: 'body', yaw: -55, pose: 'Chair' },
 }
+// A split deployment can still be serving the earlier motion pack. Never
+// offer links to takes that the running build cannot load.
+export const lessonClips = Object.fromEntries(
+  Object.entries(lessons).filter(([name]) =>
+    typeof __PACK_BYTES__ === 'undefined' || !!__PACK_BYTES__['takes/' + name + '/rig.bin'],
+  ),
+)
+export const sequences = { ...lessonClips, ...studioClips }
 export const poses = {
   Rest: '自然站姿',
   Front: '正面',
@@ -46,14 +69,14 @@ export const suits = { yoga: '深藍瑜伽服', form: '體態服' }
 export const lenses = ['body', 'head', 'bust', 'hand.L', 'hand.R', 'feet']
 export const visemes = {
   Rest: ['自然', 0, 0, 0, 0, 0, 0, 0],
-  Smile: ['微笑', 0.07, 0, 0, 0.09, 0.85, 0, 0],
+  Smile: ['微笑', 0.012, 0, 0, 0.9, 0.765, 0, 0],
   A: ['A', 0.85, 0, 0.04, 0.06, 0.02, 0, 0.06],
-  E: ['E', 0.43, 0, 0, 0.51, 0.05, 0, 0.21],
-  I: ['I', 0.22, 0, 0, 0.82, 0.13, 0, 0.24],
+  E: ['E', 0.43, 0, 0, 0.607, 0.05, 0, 0.21],
+  I: ['I', 0.105, 0, 0, 0.82, 0.13, 0, 0.24],
   O: ['O', 0.61, 0, 0.84, 0, 0, 0, 0],
   U: ['U', 0.22, 0, 0.98, 0, 0, 0, 0.04],
   MBP: ['M/B/P', 0, 1, 0, 0, 0, 0, 0],
-  FV: ['F/V', 0.21, 0, 0, 0.17, 0, 0.78, 0.04],
+  FV: ['F/V', 0.17, 0, 0, 0.17, 0, 0.78, 0.04],
   LTD: ['L/T/D', 0.33, 0, 0.02, 0.1, 0, 0, 0.98],
 }
 export const oral = ['Jaw', 'Seal', 'Funnel', 'Spread', 'Smile', 'LowerLip', 'Tongue']
@@ -116,6 +139,24 @@ export const defaults = () => ({
   spin: false,
   queued: 'Speech',
 })
+export function enterClip(state, clip, restyle = true) {
+  const actor = state.actor
+  const info = sequences[clip]
+  if (!info || actor.clip === clip) return false
+  actor.clip = clip
+  actor.pose = info.pose
+  if (isLesson(clip)) {
+    actor.hands = { L: 'rest', R: 'rest' }
+    delete actor.curlL
+    delete actor.curlR
+  }
+  if (restyle && !state.keepOutfit) {
+    Object.assign(actor.outfit, rituals.includes(info.pose)
+      ? { suit: 'yoga', watch: false }
+      : { top: 'coat', pants: 'grey', suit: '', watch: true })
+  }
+  return true
+}
 export function value(actor, name) {
   if (actor.face[name] != null) return actor.face[name]
   if (Object.hasOwn(actor.wind, name)) return actor.wind[name]
@@ -130,6 +171,8 @@ const schema = {
   viseme: 'v',
   autoBlink: 'b',
   animate: 'a',
+  curlL: 'curlL',
+  curlR: 'curlR',
 }
 const clothes = { top: 'top', pants: 'pants', suit: 'set', watch: 'w', hair: 'h' }
 const world = {
@@ -176,6 +219,8 @@ export const limits = {
   x: [-0.48, 0.48],
   y: [-0.48, 0.48],
   progress: [0, 1],
+  curlL: [0, 1],
+  curlR: [0, 1],
   ...Object.fromEntries(Object.entries(ranges).map(([name, [, a, b]]) => [name, [a, b]])),
 }
 
@@ -192,6 +237,10 @@ export function encode(s) {
       )
     }
   })
+  // Persist explicit camera choices even when a visitor returns to the
+  // portrait defaults. A bare #c=Walk, in contrast, opens on the wide shot.
+  if (isLesson(s.actor.clip) && !Object.values(camera).some((key) => params.has(key)))
+    params.set('lens', s.camera.focus)
   return params.toString()
 }
 export function decode(hash = '') {
@@ -212,13 +261,20 @@ export function decode(hash = '') {
       }
     }
   }
+  for (const side of ['L', 'R']) {
+    const key = 'curl' + side
+    if (s.actor[key] != null) s.actor.hands[side] = 'fist'
+  }
   if (!s.actor.clip) {
     s.playing = false
     s.progress = 0
     s.queued = Object.hasOwn(sequences, s.actor.pose) ? s.actor.pose : 'Speech'
   } else {
     s.queued = s.actor.clip
-    s.actor.pose = sequences[s.actor.clip].pose
+    const clip = sequences[s.actor.clip]
+    s.actor.pose = clip.pose
+    if (isLesson(s.actor.clip) && !Object.values(camera).some((key) => params.has(key)))
+      Object.assign(s.camera, { focus: clip.focus, yaw: clip.yaw, pitch: clip.pitch })
   }
   return s
 }

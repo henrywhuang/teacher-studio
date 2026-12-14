@@ -8,6 +8,7 @@ import {
   decode,
   encode,
   sequences,
+  enterClip,
   rates,
   ranges,
   rituals,
@@ -418,19 +419,14 @@ function perform(clip, { run = true, t = 0, restyle = true, reframe = true, all 
   const a = state.actor,
     info = sequences[clip]
   if (!info) return
-  const change = clip !== a.clip
+  const change = enterClip(state, clip, restyle)
   const followSpeech =
     clip === 'Speech' && (a.viseme || [...oral, ...corners].some((k) => Object.hasOwn(a.face, k)))
   ui.playlist = all
   state.queued = clip
   state.progress = t
   state.playing = run
-  if (change) {
-    a.clip = clip
-    a.pose = info.pose
-    if (restyle && !state.keepOutfit) wardrobe(clip !== 'Speech')
-    if (reframe) scene.reset(info.focus, info.yaw)
-  }
+  if (change && reframe) scene.reset(info.focus, info.yaw, info.pitch)
   if (followSpeech) {
     clear([...oral, ...corners])
     a.viseme = null
@@ -632,12 +628,33 @@ aside.addEventListener('keydown', (e) => {
   }
 })
 aside.addEventListener('input', (e) => {
+  if (e.target.hasAttribute('data-grip')) {
+    const percent = clamp(e.target.valueAsNumber, 0, 100)
+    for (const side of ui.hand) {
+      state.actor.hands[side] = 'fist'
+      state.actor['curl' + side] = percent / 100
+    }
+    e.target.style.setProperty('--pct', percent + '%')
+    aside.querySelector('[data-grip-label]').textContent = percent + '%'
+    for (const tile of aside.querySelectorAll('[data-gesture]'))
+      tile.setAttribute('aria-pressed', tile.dataset.gesture === 'fist')
+    syncActor()
+    return
+  }
   const name = e.target.dataset.param
   if (name) updateParam(name, +e.target.value)
 })
 id('lens').onclick = (e) => {
   const name = e.target.closest('[data-focus]')?.dataset.focus
   if (name) scene.refocus(name)
+}
+function handCamera(focus) {
+  const c = state.camera
+  if (!focus.startsWith('hand.') || !c.focus.startsWith('hand.')) return scene.refocus(focus)
+  if (c.focus === focus) return
+  // Keep a side view on the near hand, at the current pitch and scale.
+  scene.spin(false)
+  scene.camera({ focus, yaw: -c.yaw, x: -c.x }, true)
 }
 aside.addEventListener('click', (e) => {
   const btn = e.target.closest('button')
@@ -648,7 +665,7 @@ aside.addEventListener('click', (e) => {
   if (d.clip) return perform(d.clip)
   if (d.pose) return choosePose(d.pose)
   if (d.focus) {
-    scene.refocus(d.focus)
+    handCamera(d.focus)
     return
   }
   if (d.portraitView !== undefined) {
@@ -687,10 +704,14 @@ aside.addEventListener('click', (e) => {
   } else if (d.handSide) {
     ui.hand = d.handSide
     if (state.camera.focus.startsWith('hand.'))
-      scene.reset(ui.hand === 'LR' ? 'body' : 'hand.' + ui.hand, state.camera.yaw)
+      handCamera(ui.hand === 'LR' ? 'body' : 'hand.' + ui.hand)
   } else if (d.gesture) {
-    for (const side of ui.hand) a.hands[side] = d.gesture
-    if (ui.hand !== 'LR') scene.reset('hand.' + ui.hand, state.camera.yaw)
+    for (const side of ui.hand) {
+      a.hands[side] = d.gesture
+      delete a['curl' + side]
+    }
+    if (ui.hand !== 'LR' && state.camera.focus !== 'hand.' + ui.hand)
+      handCamera('hand.' + ui.hand)
   } else if (d.crown !== undefined) return updateParam('CrownLift', +d.crown)
   else if (d.windLevel !== undefined) a.wind.Wind = +d.windLevel
   else if (d.action === 'stand') return choosePose('Rest')
@@ -716,6 +737,8 @@ aside.addEventListener('click', (e) => {
   } else if (d.action === 'followEyes') clear(eyes)
   else if (d.action === 'relax') {
     a.hands = { L: 'rest', R: 'rest' }
+    delete a.curlL
+    delete a.curlR
   } else if (d.action === 'resetWind') {
     a.wind = { ...wind, CrownLift: a.wind.CrownLift }
   } else return
