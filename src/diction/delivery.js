@@ -22,23 +22,32 @@ function mean(rows,i,k) {
   }
   return v
 }
-// Reduce connected speech most at the open end of the jaw range, and
-// keep rounded vowels forward without a large vertical "O". The tongue
-// travels on the mandible. Compensate some of the change in hinge height
-// in millimetres so an upper contact is not driven through the arch.
-export function conversational(q) {
-  const round=ramp((q.Funnel-.12)/.68)
+// Keep both lip width and the central opening close to a conversational
+// gesture. Work from uncompressed controls, so a full teaching stop or
+// lip-to-tooth contact can always interrupt a neighbouring vowel.
+export function conversational(q,hold=0) {
+  const f=q.Funnel
+  const support=ramp((f-.11)/.33)*(1-q.Seal)*(1-ramp(q.LowerLip/.18))
+  const sustained=hold*support
+  const round=ramp((f-.12)/.68)
   const wide=ramp((q.Jaw-.16)/.36)
   const lift=q.Jaw*(.075+.173*wide+.245*round)
-  q.Jaw-=lift
+  // Keep the smaller opening of high vowels. Ease the first part of
+  // contact, then attenuate excess jaw excursion on an active round.
+  const travel=Math.max(0,q.Jaw-lift-.085)
+  const settle=(.775-.26*sustained)*travel*travel/(travel+.008)*support
+  q.Jaw-=lift+settle
   q.Spread*=.953
-  // A teaching pucker pulls the corners in as well as rolling the lip.
-  // Compress only the sustained rounding gesture. A monotone response
-  // keeps the rounding of /u/ stronger than /o/ without locking the lips
-  // at the same value or closing the jaw to compensate.
-  q.Funnel=q.Funnel/(1+3.48*q.Funnel)
-  q.Elevation-=5.9*lift*(1-q.Seal)
-  q.Advance-=.95*lift*(1-q.Seal)
+  q.Funnel=f/(1+4.2*f)+.032*sustained
+  q.Smile-=.155*support+.155*sustained
+  // The tongue rides the mandible. Counter its vertical displacement
+  // in mm and the three joint angles in degrees as the incisors rise.
+  const delta=lift*(1-q.Seal)+settle
+  q.Elevation-=5.9*delta
+  q.Advance-=.95*delta
+  q.Dorsum-=2.9*settle
+  q.Blade+=1.5*settle
+  q.Apex+=.92*settle
   return q
 }
 
@@ -48,7 +57,22 @@ export function delivery(word, flowing=word.response!=='isolated') {
   const count=Math.ceil(duration*fps)
   const raw=Array.from({length:count+1},(_,i)=>score.at(i/fps))
   const contacts=[]
+  // Long, sustained vowels can reach a stronger target than those in a
+  // short syllable. Envelope and smooth release follow recorded duration,
+  // independent of word, speaker, camera or the player's playback rate.
+  const holds=new Float32Array(count+1)
   for(const s of score.sounds){
+    if(s.kind==='vowel' && s.round>.6){
+      const d=s.end-s.start
+      const level=ramp((d-.14)/.10)
+      if(level>0){
+        const edge=Math.min(.09,.44*d)
+        for(let i=Math.ceil(s.start*fps);i<=Math.floor(s.end*fps);i++){
+          const u=Math.min(i/fps-s.start,s.end-i/fps)
+          holds[i]=level*ramp(u/edge)
+        }
+      }
+    }
     if(s.kind!=='seal')continue
     const d=s.end-s.start
     const mid=s.start+d*(s.symbol==='m' ? .42 : .28)
@@ -75,7 +99,7 @@ export function delivery(word, flowing=word.response!=='isolated') {
     // The tongue withdraws while the lips and lower teeth are closing.
     q.Extend*=1-.78*closure
     q.Elevation-=Math.max(0,q.Elevation)*.25*closure
-    return conversational(q)
+    return conversational(q,holds[i])
   })
   return { ...score,at(time){
     const at=Math.max(0,Math.min(count,time*fps)),lo=Math.floor(at),frac=at-lo

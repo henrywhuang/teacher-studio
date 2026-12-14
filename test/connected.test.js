@@ -87,3 +87,46 @@ test('conversational rounding keeps lip width without merging rounded vowels', (
     for(let k=0;k<=Math.round(w.duration*120);k++)assert(tr.at(k/120).Funnel<.23)
   }
 })
+
+test('the jaw settles in continuous speech while held vowels remain readable', () => {
+  function sample(phone, length) {
+    const word={duration:.75,events:[[phone,phone,.16,.16+length]]}
+    return delivery(word).at(.16+.5*length)
+  }
+  for(const vowel of ['o','ø','u','ʉ']){
+    const quick=sample(vowel,.09),held=sample(vowel,.285)
+    assert(quick.Jaw>0 && quick.Jaw<held.Jaw)
+    assert(quick.Funnel>0 && quick.Funnel<held.Funnel)
+    assert(held.Funnel<.23 && held.Jaw<.18)
+    assert(quick.Smile<0 && held.Smile<0)
+  }
+  const ids=['kk-dombra','kk-title','kk-bravo','ru-moloko','ru-urok']
+  for(const id of ids) {
+    const line=words[id],live=delivery(line),clear=delivery(line,false)
+    const vowels=live.sounds.filter(s=>['o','ø'].includes(s.symbol))
+    assert(vowels.length>0)
+    for(const sound of vowels){
+      const a=live.at(sound.center),b=clear.at(sound.center)
+      assert(a.Jaw>0 && a.Jaw<.18 && a.Jaw<b.Jaw,id+' jaw')
+      assert(a.Funnel<.23 && a.Funnel<b.Funnel,id+' rounding')
+      assert(a.Elevation<b.Elevation,id+' tongue follows hinge')
+    }
+  }
+})
+
+test('switching speech style during a labial stop cannot undo closure', () => {
+  const deck=reader()
+  for(const [id,word] of Object.entries(words)){
+    for(const [glyph,ipa,start,end] of word.events){
+      if(!['m','mʲ','p','pʲ','b','bʲ'].includes(ipa))continue
+      const t=start+(end-start)*(ipa==='m'?.42:.28)
+      deck.restore({id,at:t})
+      const before=deck.controls
+      assert(before.Seal>.96 && before.Funnel<.01,id+' '+glyph)
+      deck.setStyle('clear')
+      deck.setStyle('flow')
+      assert.equal(deck.time,t)
+      assert.deepEqual(deck.controls,before)
+    }
+  }
+})
