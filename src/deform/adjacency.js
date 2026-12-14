@@ -3,6 +3,14 @@
 const strands = new Set(['fringe', 'crown', 'ponytail', 'lash', 'brow'])
 const noRing = 0xffff
 
+// Subpixel eyelashes can have submicrometre edges. On a rigidly carried
+// surface the final, rounded world positions are a poor normal source.
+// Work on the deformed local points instead, then rotate the normal once.
+export function localNormals(surface, bones) {
+  return (surface.area === 'lash' || surface.area === 'brow') &&
+    bones.length > 0 && bones.every(bone => bone === bones[0])
+}
+
 export function fibreRings(area, indices, count) {
   if (!strands.has(area)) return null
   let starts = null

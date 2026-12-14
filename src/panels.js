@@ -1,4 +1,5 @@
 import { icon } from './icons.js'
+import { dictionPanel } from './diction/panel.js'
 import { headLenses } from './lenses.js'
 import { gestureIcon, garmentIcon, poseIcon } from './art.js'
 import {
@@ -18,7 +19,7 @@ import {
   value,
 } from './model.js'
 
-export const tabs = { motion: '動作', clothes: '穿搭', face: '表情', hands: '手勢', hair: '髮絲' }
+export const tabs = { motion: '動作', clothes: '穿搭', face: '表情', diction: '發音', hands: '手勢', hair: '髮絲' }
 export function tools(tab) {
   return Object.entries(tabs)
     .map(
@@ -72,7 +73,8 @@ function heroMotion(s) {
     'four',
   )
   return (
-    (lessons ? section('常用教學動作', `<div class="choices lessons">${lessons}</div>`, play) : '') +
+    (lessons ? section('常用教學動作', `<div class="choices lessons">${lessons}</div>
+      <button data-action="voiceClass" class="spoken-lesson">${icon('pronounce',18)}<span>哈薩克語課件原聲</span><small>8 段</small>${icon('smallRight',15)}</button>`, play) : '') +
     section(
       lessons ? '發音與伸展' : '動作片段',
       `<div class="choices films">${clips(studioClips)}</div>`,
@@ -241,7 +243,7 @@ function windPanel(s, ui) {
       : '')
   )
 }
-const draw = { motion: heroMotion, clothes: wardrobe, face, hands: handPanel, hair: windPanel }
+const draw = { motion: heroMotion, clothes: wardrobe, face, diction: dictionPanel, hands: handPanel, hair: windPanel }
 export function panel(s, ui) {
   return draw[ui.tab](s, ui)
 }

@@ -3,6 +3,9 @@ import { cinema } from './cinema.js'
 import { icon } from './icons.js'
 import { tools, panel, format, tabs } from './panels.js'
 import { viewport, installDrawer } from './camera.js'
+import { dictionDeck, readingLink, speeds } from './diction/deck.js'
+import { attachReading } from './diction/panel.js'
+import './diction/panel.css'
 import {
   defaults,
   decode,
@@ -44,6 +47,56 @@ let pending = 0,
   raf = 0
 let scene = viewport(canvas, () => state)
 const drawer = installDrawer()
+const speaking = () => ui.tab === 'diction'
+let refreshReading = null
+const deck = (ui.deck = dictionDeck({
+  notify: notice,
+  onControls: () => {
+    if (speaking()) player()
+  },
+  onWord: (previous) => {
+    if (previous !== deck.word.clip) {
+      frameReading()
+      syncActor()
+    }
+    renderPanel()
+    aside.scrollTop = 0
+    player()
+  },
+}))
+const actorTime = () => (speaking() && deck.word.clip ? deck.progress : state.progress)
+function frameReading(immediate = false) {
+  const talking = deck.word.clip
+  scene.spin(false)
+  const wide = talking === 'Point'
+  scene.camera(
+    {
+      focus: talking ? 'bust' : 'head',
+      yaw: wide ? -16 : talking === 'Encourage' ? -8 : 0,
+      pitch: talking ? 3 : 0,
+      zoom: wide ? 0.765 : talking === 'Wave' ? 0.88 : 1,
+      x: wide ? 0.09 : 0,
+      y: wide ? 0.046 : 0,
+    },
+    immediate,
+  )
+}
+function startTab(hash) {
+  const link = readingLink(hash)
+  deck.restore(link)
+  if (!link) return openTab('motion', false)
+  if (!new URLSearchParams(hash.slice(1)).has('lens')) frameReading(true)
+  state.playing = false
+  ui.playlist = false
+  deck.warm()
+  openTab('diction', false)
+}
+function shareCode() {
+  if (!speaking()) return encode(state)
+  const base = new URLSearchParams(encode(state))
+  base.set('lens', state.camera.focus)
+  return deck.hash(base)
+}
 if (media.matches && !location.hash) {
   state.actor.wind.Wind = 0
   state.actor.autoBlink = false
@@ -101,10 +154,17 @@ function renderPanel({ keep = true } = {}) {
     active?.tagName === 'BUTTON' ? [...active.attributes].find((v) => v.name.startsWith('data-')) : null
   aside.setAttribute('aria-labelledby', 'tab-' + tab)
   aside.innerHTML = panel(state, ui)
+  refreshReading = speaking() ? attachReading(aside, deck) : null
+  refreshReading?.(null)
+  updateTransport()
   readouts = []
   if (tab === 'face') {
     for (const slider of aside.querySelectorAll('[data-param]')) {
-      readouts.push({ key: slider.dataset.param, slider, label: slider.closest('label').querySelector('output') })
+      readouts.push({
+        key: slider.dataset.param,
+        slider,
+        label: slider.closest('label').querySelector('output'),
+      })
     }
     lastControls = -Infinity
     showControls(performance.now())
@@ -121,8 +181,20 @@ function renderPanel({ keep = true } = {}) {
   }
 }
 function openTab(tab, frame = true) {
+  const wasSpeaking = speaking()
   ui.pages[ui.tab] = aside.scrollTop
   ui.tab = tab
+  if (wasSpeaking !== speaking()) {
+    if (speaking()) {
+      state.playing = false
+      ui.playlist = false
+      deck.warm()
+      if (frame) frameReading()
+    } else deck.stop()
+    speedMenu(false)
+    player()
+    if (stage) syncActor()
+  }
   for (const btn of toolstrip.children) {
     btn.tabIndex = btn.dataset.tab === tab ? 0 : -1
     btn.setAttribute('aria-selected', String(btn.dataset.tab === tab))
@@ -173,9 +245,36 @@ aside.addEventListener(
 )
 function actorSnapshot() {
   const a = state.actor
-  return { ...a, outfit: { ...a.outfit }, hands: { ...a.hands }, wind: { ...a.wind }, face: { ...a.face } }
+  if (speaking()) {
+    const face = { ...a.face }
+    for (const key of [...oral, ...corners]) delete face[key]
+    if (deck.word.clip) {
+      const staged = {
+        ...a,
+        clip: deck.word.clip,
+        pose: 'Rest',
+        viseme: null,
+        diction: true,
+        face,
+        hands: { L: 'rest', R: 'rest' },
+      }
+      delete staged.curlL
+      delete staged.curlR
+      return staged
+    }
+    const pose = !a.clip && a.pose === 'Portrait' ? 'Front' : a.pose
+    return { ...a, pose, viseme: null, diction: true, face }
+  }
+  return {
+    ...a,
+    outfit: { ...a.outfit },
+    hands: { ...a.hands },
+    wind: { ...a.wind },
+    face: { ...a.face },
+  }
 }
 function stageError(error) {
+  deck.stop()
   if (failed) return
   failed = true
   waiting = false
@@ -216,10 +315,18 @@ function showProgress({ progress }) {
     id('load-label').textContent = progress >= 0.99 ? '正在準備燈光' : '正在載入角色'
   }
 }
+function updateTransport() {
+  const busy = speaking() && (waiting || queued || !ready)
+  id('stage').setAttribute('aria-busy', String(busy))
+  id('play').disabled = busy
+  const cue = aside.querySelector('[data-voice-play]')
+  if (cue) cue.disabled = busy
+}
 async function sendActor() {
   if (!stage || failed) return
   const version = ++pending
   waiting = true
+  updateTransport()
   clearTimeout(spinner)
   if (ready)
     spinner = setTimeout(() => {
@@ -232,7 +339,7 @@ async function sendActor() {
     if (!ready) {
       updateSize()
       stage.setCamera(scene.tick(0, true))
-      stage.render(state.progress, elapsed, 0)
+      stage.render(actorTime(), elapsed, 0, speaking() ? deck.controls : null)
       ready = true
       id('progress').value = 1
       loading.classList.add('leaving')
@@ -248,6 +355,7 @@ async function sendActor() {
   } finally {
     if (version === pending) {
       waiting = false
+      updateTransport()
       clearTimeout(spinner)
       id('buffer').hidden = true
     }
@@ -257,6 +365,7 @@ let queued = false
 function syncActor() {
   if (queued) return
   queued = true
+  updateTransport()
   requestAnimationFrame(() => {
     queued = false
     sendActor()
@@ -363,17 +472,19 @@ async function enter() {
 }
 id('retry').onclick = () => {
   const url = new URL(location.href)
-  url.hash = encode(state)
+  url.hash = shareCode()
   history.replaceState(null, '', url)
   location.reload()
 }
 window.addEventListener('pagehide', (e) => {
+  if (speaking()) deck.pause()
   if (!e.persisted) {
     cancelAnimationFrame(raf)
     stage?.dispose()
   }
 })
-const sequence = () => sequences[state.queued]
+const sequence = () => (speaking() ? deck.info : sequences[state.queued])
+const playbackState = () => (speaking() ? deck : state)
 function clock(t) {
   const n = Math.floor(t * 10 + 0.0001)
   return Math.floor(n / 600) + ':' + String(Math.floor(n / 10) % 60).padStart(2, '0') + '.' + (n % 10)
@@ -381,30 +492,34 @@ function clock(t) {
 function progress() {
   const seq = sequence(),
     range = id('seek')
-  const current = clock(seq.duration * state.progress)
+  const fraction = playbackState().progress
+  const current = clock(seq.duration * fraction)
   range.max = seq.frames - 1
-  range.value = Math.round((seq.frames - 1) * state.progress)
-  range.style.setProperty('--pct', state.progress * 100 + '%')
+  range.value = Math.round((seq.frames - 1) * fraction)
+  range.style.setProperty('--pct', fraction * 100 + '%')
   range.setAttribute('aria-valuetext', current)
   id('at').textContent = current
 }
 function player() {
+  const view = playbackState()
   button(
     id('play'),
-    state.playing ? 'pause' : 'play',
-    state.playing ? '暫停' : '播放',
-    (state.playing ? '暫停' : '播放') + '（空白鍵）',
+    view.playing ? 'pause' : 'play',
+    view.playing ? '暫停' : '播放',
+    (view.playing ? '暫停' : '播放') + '（空白鍵）',
   )
-  id('repeat').setAttribute('aria-pressed', String(state.repeat))
-  id('speed').textContent = state.speed + '×'
+  id('repeat').setAttribute('aria-pressed', String(view.repeat))
+  id('speed').textContent = view.speed + '×'
+  id('seek').setAttribute('aria-label', speaking() ? '發音進度' : '動作進度')
   id('clip-name').textContent = sequence().title
   id('clip-name').classList.toggle(
     'queued',
-    !state.actor.clip &&
+    !speaking() &&
+      !state.actor.clip &&
       !['Portrait', 'Front', 'Rest', 'Back'].includes(state.actor.pose) &&
       state.actor.pose !== state.queued,
   )
-  id('silent').hidden = state.queued !== 'Speech'
+  id('silent').hidden = speaking() ? !deck.muted : state.queued !== 'Speech'
   id('length').textContent = clock(sequence().duration)
   progress()
 }
@@ -453,6 +568,10 @@ function choosePose(name) {
   renderPanel()
 }
 function playback() {
+  if (speaking()) {
+    if (waiting || !ready) return notice('正在準備發音模型')
+    return deck.toggle()
+  }
   if (!state.actor.clip) {
     perform(state.queued, {
       restyle: ui.tab !== 'clothes' && state.queued !== state.actor.pose,
@@ -465,10 +584,12 @@ function playback() {
   }
 }
 function step(dir) {
+  if (speaking()) return deck.advance(dir)
   const i = list.indexOf(state.queued)
   perform(list[(i + dir + list.length) % list.length], { all: ui.playlist })
 }
 function seek(normalized) {
+  if (speaking()) return deck.seek(normalized)
   const t = clamp(normalized, 0, 1)
   if (!state.actor.clip)
     perform(state.queued, { run: false, t, restyle: ui.tab !== 'clothes', reframe: ui.tab !== 'face' })
@@ -483,9 +604,13 @@ function frame(now) {
   try {
     const dt = clamp((now - lastTime) * 0.001, 0, 0.18)
     lastTime = now
-    if (!document.hidden && !modal.open && !screen.open && !waiting) {
+    if (speaking() && deck.playing && (document.hidden || modal.open || screen.open || waiting))
+      deck.pause()
+    if (!document.hidden && !modal.open && !screen.open && !waiting && !(speaking() && queued)) {
       if (state.actor.animate) elapsed += dt
-      if (state.playing) {
+      if (speaking()) {
+        if (deck.tick(dt)) progress()
+      } else if (state.playing) {
         state.progress += (dt * state.speed) / sequence().duration
         if (state.progress >= 1) {
           if (ui.playlist && (state.repeat || state.queued !== list.at(-1))) step(1)
@@ -502,7 +627,8 @@ function frame(now) {
       }
       if (!waiting) {
         stage.setCamera(scene.tick(dt, media.matches))
-        stage.render(state.progress, elapsed, dt)
+        stage.render(actorTime(), elapsed, dt, speaking() ? deck.controls : null)
+        refreshReading?.(stage)
         showControls(now)
       }
     }
@@ -516,7 +642,8 @@ id('previous').onclick = () => step(-1)
 id('next').onclick = () => step(1)
 id('play').onclick = playback
 id('repeat').onclick = () => {
-  state.repeat = !state.repeat
+  const view = playbackState()
+  view.repeat = !view.repeat
   player()
 }
 id('seek').oninput = (e) => seek(+e.target.value / +e.target.max)
@@ -524,17 +651,18 @@ function speedMenu(open) {
   id('speed').setAttribute('aria-expanded', String(open))
   id('speeds').hidden = !open
   if (!open) return
-  id('speeds').innerHTML = rates
+  const current = playbackState().speed
+  id('speeds').innerHTML = (speaking() ? speeds : rates)
     .map(
       (n) =>
         '<button data-speed="' +
         n +
         '" aria-pressed="' +
-        (state.speed === n) +
+        (current === n) +
         '">' +
         n +
         '×' +
-        (state.speed === n ? icon('check', 16) : '') +
+        (current === n ? icon('check', 16) : '') +
         '</button>',
     )
     .join('')
@@ -543,7 +671,8 @@ id('speed').onclick = () => speedMenu(id('speeds').hidden)
 id('speeds').onclick = (e) => {
   const b = e.target.closest('[data-speed]')
   if (!b) return
-  state.speed = +b.dataset.speed
+  if (speaking()) deck.setSpeed(+b.dataset.speed)
+  else state.speed = +b.dataset.speed
   player()
   speedMenu(false)
   id('speed').focus()
@@ -662,6 +791,42 @@ aside.addEventListener('click', (e) => {
   const d = btn.dataset,
     a = state.actor,
     o = a.outfit
+  if (d.action === 'voiceClass') {
+    const sample =
+      { Wave: 'kk-greeting', Explain: 'kk-dombra', Point: 'kk-folder', Encourage: 'kk-bravo' }[
+        a.clip
+      ] || 'kk-bravo'
+    deck.restore({ id: sample })
+    return openTab('diction')
+  }
+  if (speaking()) {
+    if (d.bank) return deck.chooseBank(d.bank)
+    if (d.part != null) return deck.holdWord(+d.part)
+    if (d.language) return deck.language(d.language)
+    if (d.word || d.pair) return deck.select(d.word || d.pair)
+    if (d.speechView) {
+      const view = d.speechView
+      if (view === 'class') return frameReading()
+      scene.spin(false)
+      if (view === 'lips') {
+        scene.camera({ focus: 'head', yaw: 0, pitch: 0, zoom: 2.65, x: 0, y: -0.28 })
+      } else scene.reset('head', view === 'profile' ? -90 : view === 'quarter' ? -45 : 0)
+      return
+    }
+    if (d.classroom) {
+      const lang = deck.word.lang
+      return deck.select(deck.word.clip ? (lang === 'kk' ? 'kk-un' : 'ru-luk') : lang + '-cheer')
+    }
+    if (d.voicePlay) return playback()
+    if (d.mute) return deck.mute()
+    if (d.half) return deck.setSpeed(deck.speed === 0.5 ? 1 : 0.5)
+    if (d.sound != null) return deck.hold(+d.sound)
+    if (d.list) {
+      const library = aside.querySelector('.speech-library')
+      library.focus({ preventScroll: true })
+      return library.scrollIntoView({ block: 'start' })
+    }
+  }
   if (d.clip) return perform(d.clip)
   if (d.pose) return choosePose(d.pose)
   if (d.focus) {
@@ -710,8 +875,7 @@ aside.addEventListener('click', (e) => {
       a.hands[side] = d.gesture
       delete a['curl' + side]
     }
-    if (ui.hand !== 'LR' && state.camera.focus !== 'hand.' + ui.hand)
-      handCamera('hand.' + ui.hand)
+    if (ui.hand !== 'LR' && state.camera.focus !== 'hand.' + ui.hand) handCamera('hand.' + ui.hand)
   } else if (d.crown !== undefined) return updateParam('CrownLift', +d.crown)
   else if (d.windLevel !== undefined) a.wind.Wind = +d.windLevel
   else if (d.action === 'stand') return choosePose('Rest')
@@ -766,13 +930,23 @@ id('guide').onclick = () =>
 <div><dt>平移鏡頭</dt><dd>按住 Shift 拖曳、使用滑鼠右鍵拖曳，或用雙指一起移動。</dd></div>
 <div><dt>動作與姿勢</dt><dd>片段點一次就會播放。瑜伽姿勢可以自由轉動欣賞，播放列會標示下一段可播的動作。</dd></div>
 <div><dt>自由換裝</dt><dd>替換上衣、長褲與配件後，換動作也會保留穿搭。在「穿搭」關閉保留，即可依動作自動換裝。</dd></div>
-<div><dt>表情與口型</dt><dd>拖動視線，或在發音示範中選「跟隨動作」，讓嘴型隨片段變化。示範不含錄音。</dd></div>
+<div><dt>雙語發音</dt><dd>選擇「發音」，切換哈薩克語或俄語。哈薩克語提供「課件原聲」與「合成練習」。點單詞或字母可定格，深綠色圓點標示舌尖，紅色圓點標示舌面。</dd></div>
+<div><dt>表情與口型</dt><dd>在「表情」拖動視線或手動調整嘴型。「動作」中的原始發音練習為無聲，選「跟隨動作」即可恢復片段的表情。</dd></div>
 <div><dt>畫質</dt><dd>「精細」固定較高解析度。關閉時，畫面在停止操作後會恢復細節。目前使用 ${canvas.dataset.engine || '硬體加速'}。</dd></div>
 <div><dt>快捷鍵</dt><dd>空白鍵播放或暫停。點選舞台後用方向鍵轉動，按 0 回正。Esc 離開專注模式。</dd></div>
 </dl>`,
   )
-id('share').onclick = () =>
+id('share').onclick = () => {
+  if (speaking()) {
+    deck.pause()
+    return share(
+      shareCode(),
+      '分享這個發音',
+      '連結會保留例詞、時間點、語速與鏡頭。按下播放才會發出聲音。',
+    )
+  }
   share(encode(state), '分享這個演出', '連結會保留動作進度、穿搭、表情和鏡頭，對方可繼續編排。')
+}
 function share(hash, title, text) {
   const url = new URL(location.href)
   url.hash = hash
@@ -820,7 +994,7 @@ function restore(next) {
   drawer.set(1)
   scene.show()
   syncActor()
-  openTab('motion', false)
+  startTab(location.hash)
   aside.scrollTop = 0
   player()
 }
@@ -874,8 +1048,11 @@ document.addEventListener('keydown', (e) => {
   if (e.key === '-') scene.zoom(state.camera.zoom / 1.2)
 })
 screen.addEventListener('close', enter)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && speaking() && deck.playing) deck.pause()
+})
 player()
-openTab('motion', false)
+startTab(location.hash)
 if (new URLSearchParams(location.hash.slice(1)).has('film')) {
   theater.ready.then(() => {
     if (!screen.open) enter()

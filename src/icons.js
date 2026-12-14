@@ -1,5 +1,7 @@
 // All strokes share a 24-unit optical grid.
 const strokes = {
+  diction: 'M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4',
+  pronounce: 'M11 4 6 8H3v8h3l5 4zM15 9q3 3 0 6m3-9q6 6 0 12',
   film: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM4 8h16M8 4l2 4m3-4 2 4m-5 3 5 3-5 3Z',
   download: 'M12 3v12m-4-4 4 4 4-4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
   arrow: 'M5 12h14m-6-6 6 6-6 6',

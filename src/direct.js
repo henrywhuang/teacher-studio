@@ -73,6 +73,12 @@ export async function createDirect(canvas, options) {
     get controls() {
       return actor?.controls
     },
+    get tongueSection() {
+      return actor?.tongueSection
+    },
+    get lipSection() {
+      return actor?.lipSection
+    },
     resize,
     dispose,
     stats: renderer.stats,
@@ -100,10 +106,10 @@ export async function createDirect(canvas, options) {
       actor.blink(side)
       shot.dirty = true
     },
-    render(time, elapsed, delta) {
+    render(time, elapsed, delta, reading) {
       if (disposed || error) return
       try {
-        const tick = actor.update(time, elapsed, delta)
+        const tick = actor.update(time, elapsed, delta, reading)
         if (!tick || (!tick.moved && !shot.dirty && !renderer.needsRender())) return
         const moving = editing || shot.dirty || tick.motionChanged
         shot.fit(actor.surfaces, tick)

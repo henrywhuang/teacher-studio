@@ -16,7 +16,7 @@ function version(folder) {
 }
 
 const { atlas, eyeLayer } = JSON.parse(readFileSync('public/assets/scene.json', 'utf8'))
-const revision = version('public/assets')
+const revision = version('public/assets') + version('public/diction')
 const sizes = {}
 for (const name of readdirSync('public/assets', { recursive: true }).sort()) {
   if (name.startsWith('.') || !/\.(webp|bin)$/.test(name)) continue

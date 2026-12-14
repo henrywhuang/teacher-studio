@@ -1,57 +1,57 @@
 [
   {
     "id": "Speech",
-    "title": "發音示範 · 含 9 個口型　53.5 MB",
+    "title": "發音示範 · 含 9 個口型　53.4 MB",
     "src": "models/Speech.glb"
   },
   {
     "id": "Goddess",
-    "title": "展臂起身　30.7 MB",
+    "title": "展臂起身　30.4 MB",
     "src": "models/Goddess.glb"
   },
   {
     "id": "Warrior",
-    "title": "戰士二式　30.6 MB",
+    "title": "戰士二式　30.2 MB",
     "src": "models/Warrior.glb"
   },
   {
     "id": "WarriorShort",
-    "title": "戰士二式 · 縮步　30.0 MB",
+    "title": "戰士二式 · 縮步　29.6 MB",
     "src": "models/WarriorShort.glb"
   },
   {
     "id": "Chair",
-    "title": "站立伸展　30.3 MB",
+    "title": "站立伸展　29.8 MB",
     "src": "models/Chair.glb"
   },
   {
     "id": "Walk",
-    "title": "向前走　47.5 MB",
+    "title": "向前走　47.2 MB",
     "src": "models/Walk.glb"
   },
   {
     "id": "Jump",
-    "title": "輕跳一下　41.2 MB",
+    "title": "輕跳一下　41.1 MB",
     "src": "models/Jump.glb"
   },
   {
     "id": "Explain",
-    "title": "雙手講解　43.7 MB",
+    "title": "雙手講解　43.6 MB",
     "src": "models/Explain.glb"
   },
   {
     "id": "Point",
-    "title": "指向上方　38.6 MB",
+    "title": "指向上方　38.3 MB",
     "src": "models/Point.glb"
   },
   {
     "id": "Wave",
-    "title": "揮手招呼　38.4 MB",
+    "title": "揮手招呼　38.3 MB",
     "src": "models/Wave.glb"
   },
   {
     "id": "Encourage",
-    "title": "握拳鼓勵　38.9 MB",
+    "title": "握拳鼓勵　38.8 MB",
     "src": "models/Encourage.glb"
   }
 ]

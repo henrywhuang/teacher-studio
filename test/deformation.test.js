@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { adjacency, fibreRings, prepareNormalSupport } from '../src/deform/adjacency.js'
+import { adjacency, fibreRings, prepareNormalSupport, localNormals } from '../src/deform/adjacency.js'
 import { createDeformer } from '../src/deform/index.js'
 
 function surface(id, positions, indices, area = 'head') {
@@ -157,4 +157,15 @@ test('static poses, in-place edits and wind reuse the same GPU slots without sta
   assert.equal(solver.encode(encoder), true)
   assert.equal(solver.get(head).offset, 0)
   assert.equal(solver.encode(encoder), false)
+})
+
+test('only rigidly attached fine facial fibres transport their local normals', () => {
+  const carried = new Uint8Array([5, 5, 5])
+  const blended = new Uint8Array([5, 5, 4])
+  for (const area of ['brow', 'lash']) {
+    assert(localNormals({ area }, carried))
+    assert(!localNormals({ area }, blended))
+  }
+  for (const area of ['fringe', 'head', 'ponytail', 'hand', 'coat'])
+    assert(!localNormals({ area }, carried))
 })

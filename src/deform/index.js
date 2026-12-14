@@ -1,4 +1,4 @@
-import { adjacency } from './adjacency.js'
+import { adjacency, localNormals } from './adjacency.js'
 
 // A page holds the complete current wardrobe, including alternate outfits.
 // Further pages preserve already-recorded render bundle offsets if new
@@ -13,6 +13,7 @@ const CAPACITY = PAGE_VERTICES
 const SLOTS = 256
 const JOINTS = 256
 const WORLD = 1 << 22
+const LOCAL_NORMAL = 1 << 23
 const TAIL = 1 << 20
 const FRINGE = 2 << 20
 
@@ -141,6 +142,7 @@ export async function createDeformer(device, { source } = {}) {
       start,
       maxBone,
       mode,
+      local: localNormals(surface, bone),
       flags: 0,
       initialized: false,
       queued: false,
@@ -213,7 +215,7 @@ export async function createDeformer(device, { source } = {}) {
       (world || (rec.rigVersion === rigVersion && (!rec.mode || rec.windVersion === windVersion)))
     )
       return
-    rec.flags = rec.start | rec.mode | (world ? WORLD : 0)
+    rec.flags = rec.start | rec.mode | (world ? WORLD : rec.local ? LOCAL_NORMAL : 0)
     if (!rec.queued) {
       rec.page.dirty.push(rec)
       rec.queued = true

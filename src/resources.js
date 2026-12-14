@@ -1,5 +1,7 @@
 import { oral } from './model.js'
 
+const assetUrl = path => resource(path.startsWith('diction/') ? path : 'assets/' + path)
+
 // Keep all parts of a rig on a single build. A stale face track must never
 // be combined with the vertex layout of a newer head.
 export function resource(path) {
@@ -31,9 +33,10 @@ export function planLook(state, meta, compute) {
   if (meta.atlas) urls.atlas = meta.atlas
   if (meta.eyeLayer) urls.eyes = meta.eyeLayer
   const manualLips =
-    state.viseme != null ||
+    !!state.diction || state.viseme != null ||
     Object.keys(state.face).some((k) => oral.includes(k) || k.startsWith('Corner.'))
-  if (!meta.eyeLayer || manualLips) urls.face = 'expressions.bin'
+  if (state.diction) urls.oral = 'diction/oral.bin'
+  if (!meta.eyeLayer || (manualLips && !state.diction)) urls.face = 'expressions.bin'
   if (hands.L !== 'rest' || hands.R !== 'rest') urls.hands = 'gestures.bin'
   return { groups, key, manualLips, urls }
 }
@@ -79,13 +82,13 @@ export function prepareLook(actor, compute) {
     .sort((a, b) => bytesFor(b) - bytesFor(a))
   for (const path of ['scene.json', ...paths]) {
     if (loading.has(path)) continue
-    loading.set(path, fetch(resource('assets/' + path)).catch(() => null))
+    loading.set(path, fetch(assetUrl(path)).catch(() => null))
   }
 }
 export async function fetchAsset(path, method) {
   const prior = loading.get(path)
   loading.delete(path)
-  const url = resource('assets/' + path)
+  const url = assetUrl(path)
   const read = async (pending, retry) => {
     const response = await pending
     if (!response?.ok) {

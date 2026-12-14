@@ -158,9 +158,15 @@ export async function createStage(canvas, options) {
       avatar.blink(side)
       shot.dirty = true
     },
-    render(time, elapsed, delta) {
+    get tongueSection() {
+      return avatar.tongueSection
+    },
+    get lipSection() {
+      return avatar.lipSection
+    },
+    render(time, elapsed, delta, reading) {
       if (disposed || lost) return
-      const tick = avatar.update(time, elapsed, delta)
+      const tick = avatar.update(time, elapsed, delta, reading)
       for (const layer of skin) {
         const { surface, material } = layer
         if (surface.map === layer.texture) continue

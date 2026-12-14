@@ -1,3 +1,4 @@
+import { dictionDeck } from '../src/diction/deck.js'
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import {
@@ -85,8 +86,8 @@ test('manual channel offsets override the selected expression', () => {
   assert.equal(value(a, 'Jaw'), 0)
   assert.equal(value(a, 'Tongue'), 0.06)
 })
-test('all five selectors have a valid layout for every pose', () => {
-  assert.equal(Object.keys(tabs).length, 5)
+test('all six selectors have a valid layout for every pose', () => {
+  assert.equal(Object.keys(tabs).length, 6)
   assert.equal(Object.keys(gestures).length, 8)
   assert.equal(Object.keys(visemes).length, 10)
   assert.equal(Object.keys(poses).length, 13)
@@ -95,7 +96,7 @@ test('all five selectors have a valid layout for every pose', () => {
     for (const pose of Object.keys(poses)) {
       const s = defaults()
       s.actor.pose = pose
-      const markup = panel(s, { tab, hand: 'LR', open: new Set() }) + tools(tab)
+      const markup = panel(s, { tab, deck: dictionDeck({}), hand: 'LR', open: new Set() }) + tools(tab)
       assert.doesNotMatch(markup, /undefined|NaN|Infinity|<script|https?:\/\/(?!www\.w3\.org)/)
       assert.ok(markup.includes('aria-selected="true"'))
     }
@@ -103,7 +104,7 @@ test('all five selectors have a valid layout for every pose', () => {
 test('generated picker attributes survive HTML name normalization', () => {
   const scene = defaults()
   for (const tab of Object.keys(tabs)) {
-    const markup = panel(scene, { tab, hand: 'LR', open: new Set() })
+    const markup = panel(scene, { tab, deck: dictionDeck({}), hand: 'LR', open: new Set() })
     for (const [, key] of markup.matchAll(/\sdata-([a-zA-Z-]+)=/g)) {
       assert.equal(key, key.toLowerCase())
     }

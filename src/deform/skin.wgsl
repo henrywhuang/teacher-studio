@@ -17,11 +17,18 @@ struct Stage {
 const localMask = 65535u;
 const baseMask = 1048575u;
 const worldBit = 4194304u;
+const localNormalBit = 8388608u;
 override lanes: u32 = 128u;
 
 fn position(i: u32) -> vec3f {
   let k = i * 10u;
   return vec3f(vertices[k], vertices[k+1u], vertices[k+2u]);
+}
+
+fn normalPoint(i: u32, inLocal: bool) -> vec3f {
+  if (!inLocal) { return position(i); }
+  let k = i * 3u;
+  return vec3f(working[k], working[k+1u], working[k+2u]);
 }
 
 fn posed(i: u32, flags: u32) -> vec3f {
@@ -95,11 +102,12 @@ fn normals(@builtin(workgroup_id) block: vec3u, @builtin(local_invocation_index)
   let p = position(i);
   let original = topology[i];
   var info = original;
-  var centre = p;
+  let inLocal = (job.x & localNormalBit) != 0u;
+  var centre = normalPoint(i, inLocal);
   if ((original.x & 2147483648u) != 0u) {
     let source = base + (original.x & localMask);
     info = topology[source];
-    centre = position(source);
+    centre = normalPoint(source, inLocal);
   }
   let end = info.x + (info.y & 255u);
   let ring = original.y >> 16u;
@@ -108,14 +116,19 @@ fn normals(@builtin(workgroup_id) block: vec3u, @builtin(local_invocation_index)
   var sum = vec3f(0.);
   for (var k = info.x; k < end; k++) {
     let pair = pairs[k];
-    let b = position(base + (pair & localMask));
-    let c = position(base + (pair >> 16u));
+    let b = normalPoint(base + (pair & localMask), inLocal);
+    let c = normalPoint(base + (pair >> 16u), inLocal);
     let face = cross(b - centre, c - centre);
     sum += face;
     if (tapered) { scale += dot(face, face); }
   }
   let area = dot(sum, sum);
   var n = sum * inverseSqrt(area + 1.e-36);
+  if (inLocal) {
+    let j = 3u * ((original.y >> 8u) & 255u);
+    n = vec3f(dot(stage.joints[j].xyz, n), dot(stage.joints[j+1u].xyz, n),
+              dot(stage.joints[j+2u].xyz, n));
+  }
   var offset = vec3f(0.);
   var radius = 1.;
   if (ring != localMask) {

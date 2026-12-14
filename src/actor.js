@@ -1,5 +1,5 @@
 import { poseSampler } from './kinematics.js'
-import { prepareNormalSupport } from './deform/adjacency.js'
+import { prepareNormalSupport, localNormals } from './deform/adjacency.js'
 import { handLight } from './deform/hand-light.js'
 import { crownGuide } from './crown.js'
 import { cameraSupport } from './bounds.js'
@@ -14,6 +14,9 @@ import { teachingPath } from './stage/teaching.js'
 import { Grip } from './grip.js'
 import { fingerSolver } from './fingers.js'
 import { articulateJaw, retraction } from './jaw.js'
+import { section, tongueSkin } from './diction/tongue.js'
+import { oralMotion } from './diction/oral.js'
+import { junction } from './diction/junction.js'
 import { armChains, adjustReach, glove, placeGlove } from './clearance.js'
 
 const clamp = (x, l, h) => Math.min(h, Math.max(l, x))
@@ -125,6 +128,7 @@ function facialWeights(s, ac, v) {
   }
   basis('GazeX', v.GazeX, 0.25)
   basis('GazeY', v.GazeY, 0.25)
+  if (ac.diction) return table
   if (ac.viseme && !oral.some((key) => set.has(key))) {
     if (ac.viseme !== 'Rest') add('v' + ac.viseme, 1)
   } else {
@@ -166,9 +170,8 @@ function facialWeights(s, ac, v) {
 
 // Sum triangle area vectors and normalize once. No mesh allocations are
 // needed on the hot path, including for eye and face close-ups.
-function normals(geo) {
-  const p = geo.attributes.position.array,
-    n = geo.attributes.normal.array,
+function normals(geo, p, matrix, joint) {
+  const n = geo.attributes.normal.array,
     T = geo.index.array
   n.fill(0)
   for (let j = 0; j < T.length; j += 3) {
@@ -199,9 +202,15 @@ function normals(geo) {
       u = n[k + 1],
       w = n[k + 2],
       d = 1 / Math.sqrt(v * v + u * u + w * w + 1e-36)
-    n[k] *= d
-    n[k + 1] *= d
-    n[k + 2] *= d
+    if (matrix) {
+      n[k] = d * (v * matrix[joint] + u * matrix[joint+1] + w * matrix[joint+2])
+      n[k+1] = d * (v * matrix[joint+4] + u * matrix[joint+5] + w * matrix[joint+6])
+      n[k+2] = d * (v * matrix[joint+8] + u * matrix[joint+9] + w * matrix[joint+10])
+    } else {
+      n[k] *= d
+      n[k+1] *= d
+      n[k+2] *= d
+    }
   }
   geo.attributes.position.needsUpdate = true
   geo.attributes.normal.needsUpdate = true
@@ -301,7 +310,8 @@ function poseSurface(item, M, wind, phase, fan, actor, solver, upload, torso) {
     if (support) solver.move(item.s, p, upload, false)
     else solver.move(item.s, A, true, true)
   } else {
-    normals(geo)
+    if (item.localNormals) normals(geo, p, M, bone[0] * 12)
+    else normals(geo, geo.attributes.position.array, null, 0)
     item.repair?.()
   }
 }
@@ -406,6 +416,7 @@ export async function createActor(options = {}, onSurface = () => {}) {
         bone,
         hand,
         expressive,
+        localNormals: !solver && localNormals(surf, bone),
         repair: solver ? null : prepareNormalSupport(surf),
         working: solver?.get(surf)?.working ?? base.slice(),
         ordinal: Number(id.slice(1)),
@@ -449,8 +460,9 @@ export async function createActor(options = {}, onSurface = () => {}) {
     active = { state, packs, groups, manualLips, key, track }
     dirty = rebuild = true
   }
-  let controls = {}
-  function update(time, elapsed, delta) {
+  let controls = {}, lastReading = null, tongueSection = null
+  const lipSection = new Float32Array(58)
+  function update(time, elapsed, delta, reading = null) {
     if (!active || disposed) return null
     const { state: ac, packs: a, groups } = active,
       motion = !!ac.clip,
@@ -481,6 +493,12 @@ export async function createActor(options = {}, onSurface = () => {}) {
         v[key] = meta.visemes[ac.viseme][i]
       })
     Object.assign(v, ac.face)
+    const spoken = ac.diction ? reading : null
+    const speaking = spoken !== lastReading
+    if (spoken) {
+      Object.assign(v, spoken)
+      v['Corner.L'] = v['Corner.R'] = 0
+    }
     const timed = ac.autoBlink && ac.animate && !motion ? blinkCurve((windTime + 1.13) % 4.27) : 0
     for (const s of ['L', 'R']) {
       const b = 'Blink.' + s,
@@ -488,7 +506,7 @@ export async function createActor(options = {}, onSurface = () => {}) {
       v[b] = Math.max(v[b], t)
     }
     controls = v
-    const faceChange = changing || dirty || priorL !== v['Blink.L'] || priorR !== v['Blink.R']
+    const faceChange = changing || dirty || speaking || priorL !== v['Blink.L'] || priorR !== v['Blink.R']
     const dt = oldClock < 0 ? 0 : Math.max(0, elapsed - oldClock)
     const left = grip.L.advance(dt), right = grip.R.advance(dt)
     const gripping = left || right
@@ -499,10 +517,13 @@ export async function createActor(options = {}, onSurface = () => {}) {
         matrices(M, act.blocks.rig, f, n)
         adjustReach(M, arms, ac, grip)
         poseDigits(M, a.hands, grip)
+      }
+      if (changing || gripping || speaking) {
         if (meta.dentition) articulateJaw(M, meta.dentition, v)
         anchors(marks, meta, M)
       }
       const weights = facialWeights(meta, ac, v)
+      const oralMove = spoken && faceChange ? oralMotion(a.oral, v, M, meta.bones) : null
       if (speech) {
         for (const [name, k] of facialWeights(meta, ac, recorded)) {
           weights.set(name, (weights.get(name) || 0) - k)
@@ -554,18 +575,38 @@ export async function createActor(options = {}, onSurface = () => {}) {
                   : val
               addPacked(p, a.face.blocks, key + '.' + s.id, q / a.face.meta.units)
             }
+          if (oralMove && facial) {
+            if (x.junction === undefined) x.junction = junction(s.id, a.oral.blocks, x.bone)
+            oralMove(s.id, p, x.junction)
+            if (s.id === 'p0') {
+              // Contiguous central meridian, split at the paired lip seam.
+              for (let k = 0, r = 15047 * 3; k < lipSection.length; k += 2, r += 3) {
+                lipSection[k] = -p[r + 1] * 1000
+                lipSection[k + 1] = p[r + 2] * 1000 - 1456.52
+              }
+            }
+          }
+          if (spoken && s.id === 'p5') {
+            // Analytic tongue overrides the coarse single-axis legacy delta.
+            // The rig still carries the result through every head and pose.
+            const skin = x.tongueSkin ??= tongueSkin(x.base)
+            skin(p, v)
+            tongueSection = section(p, tongueSection ?? undefined)
+          }
         }
         if (x.hand) s.occluders.update(M)
         poseSurface(x, M, ac.wind, windTime, fan, ac, solver, !!localChanged, thorax * 12)
       }
       dirty = rebuild = false
+      lastReading = spoken
+      if (!spoken) tongueSection = null
       lastFrame = f
       priorL = v['Blink.L']
       priorR = v['Blink.R']
     }
     return {
       moved,
-      motionChanged: motionChanged || gripping,
+      motionChanged: motionChanged || gripping || speaking,
       track: active.track,
       frame: f,
       points: marks,
@@ -588,6 +629,10 @@ export async function createActor(options = {}, onSurface = () => {}) {
     cache.clear()
   }
   const api = {
+    lipSection,
+    get tongueSection() {
+      return tongueSection
+    },
     get controls() {
       return controls
     },

@@ -53,6 +53,8 @@ export interface Actor {
   curlR?: number
   /** null inherits the source pose or clip. 'Rest' is an explicit neutral override. */
   viseme: Viseme | null
+  /** Explicit articulated performance. The manual face remains recoverable. */
+  diction?: boolean
   face: Partial<Record<Channel, number>>
   wind: { Wind: number; Heading: number; Tempo: number; Fan: number; Drape: number; LockGuide: number }
   autoBlink: boolean
@@ -80,7 +82,9 @@ export interface Stage {
   /** DOM CSS dimensions and capped DPR. Shell owns ResizeObserver. */
   resize(width: number, height: number, dpr: number): void
   /** Time normalized [0,1] between first and last clip frame. elapsed and delta in seconds. */
-  render(time: number, elapsed: number, delta: number): void
+  readonly tongueSection?: Float32Array | null
+  readonly lipSection?: Float32Array
+  render(time: number, elapsed: number, delta: number, reading?: Readonly<Record<string,number>> | null): void
   /** Single blink beginning now. */
   blink(side: 'LR' | 'L' | 'R'): void
   dispose(): void

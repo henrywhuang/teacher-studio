@@ -73,7 +73,9 @@ export interface Avatar {
   surfaces: Surface[]
   /** Last request wins. Loading keeps previous geometry available. */
   setActor(actor: Actor): Promise<void>
-  update(time: number, elapsed: number, delta: number): Tick
+  readonly tongueSection: Float32Array | null
+  readonly lipSection: Float32Array
+  update(time: number, elapsed: number, delta: number, reading?: Readonly<Record<string,number>> | null): Tick
   blink(side: 'LR' | 'L' | 'R'): void
   dispose(): void
 }
