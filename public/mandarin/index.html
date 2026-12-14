@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#fbfbf8">
+  <meta name="description" content="和老師一起練習八句普通話。聽女聲、跟著拼音讀，或把這一句帶到 3D 舞台。">
+  <title>中文課堂 · Teacher Studio</title>
+  <link rel="icon" type="image/svg+xml" href="../mark.svg">
+  <link rel="stylesheet" href="./classroom.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <path id="previous" d="M5 5v14m13.5-14-10 7 10 7Z"/>
+  <path id="frame" d="M6 5v14m12-13-7 6 7 6"/>
+  <path id="restart" d="M2.8 5v5.5h5.6M3.4 10a8.6 8.6 0 1 1 1.9 7.7"/>
+  <path id="repeat" d="m15 2.5 3.5 3.3L15 9m3.5-3.2H7A4.5 4.5 0 0 0 2.5 10M9 21.5l-3.5-3.3L9 15m-3.5 3.2H17a4.5 4.5 0 0 0 4.5-4.5"/>
+  <path id="arrow" d="M4 12h16m-6-6 6 6-6 6"/>
+</defs></svg>
+<header>
+  <div class="bar">
+    <a class="brand" href="../"><img src="../mark.svg" alt="" width="34" height="34"><span>Teacher Studio</span></a>
+    <h1>中文課堂</h1>
+    <a class="live" href="../?quality=detail#lens=head&amp;say=zh-greeting" id="live">用 3D 看這句<svg><use href="#arrow"/></svg></a>
+  </div>
+</header>
+<main>
+  <section class="lesson" aria-label="課堂影片">
+    <div class="stage">
+      <video id="film" controls playsinline preload="metadata" poster="./cover.jpg" width="1920" height="1080" aria-label="老師的普通話課堂，八句女聲示範">
+        <track kind="subtitles" srclang="zh-Hans" label="中文与拼音" src="./subtitles.vtt">
+      </video>
+      <button type="button" id="start" aria-label="播放中文課堂" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4q0-1.5 1.3-.9l13.1 8a1 1 0 0 1 0 1.8l-13.1 8q-1.3.6-1.3-.9Z" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <p id="fault" role="status" hidden>影片未載入。<button type="button" id="retry">重新載入</button></p>
+      <noscript><a href="./class.mp4">播放普通話課堂影片</a></noscript>
+    </div>
+    <div class="words" role="group" aria-label="選字看口型" id="words" lang="zh-Hans"></div>
+    <div class="transport">
+      <button id="previousLine" aria-label="上一句" title="上一句"><svg><use href="#previous"/></svg></button>
+      <button id="replay"><svg><use href="#restart"/></svg>重聽這句</button>
+      <button id="nextLine" aria-label="下一句" title="下一句"><svg class="flip"><use href="#previous"/></svg></button>
+      <div class="spacer"></div>
+      <div id="frameTools" role="group" aria-label="口型逐格播放" hidden>
+        <button id="frameBack" title="前一格" aria-label="前一格"><svg><use href="#frame"/></svg></button>
+        <div class="phases">
+          <button id="initial" aria-pressed="false">起音</button>
+          <button id="vowel" aria-pressed="false">韻母</button>
+        </div>
+        <button id="frameAhead" title="後一格" aria-label="後一格"><svg class="flip"><use href="#frame"/></svg></button>
+      </div>
+      <div class="spacer"></div>
+      <button id="slow" aria-pressed="false">慢速 ½</button>
+      <button id="loop" aria-pressed="false" title="單句循環" aria-label="單句循環"><svg><use href="#repeat"/></svg></button>
+    </div>
+  </section>
+  <aside>
+    <h2>課堂例句 <span id="count">01 / 08</span></h2>
+    <nav id="clips" aria-label="跳到例句"></nav>
+  </aside>
+  <footer>
+    <span>點字看口型，可切換起音和韻母、逐格前後看。選「用 3D 看這句」可看側面。</span>
+    <span>合成女聲 · Sulafat　<small>1080p / 60 fps</small></span>
+  </footer>
+</main>
+<script type="module" src="./player.js"></script>
+</body>
+</html>

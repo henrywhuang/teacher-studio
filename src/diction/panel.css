@@ -620,3 +620,22 @@
   opacity: 0.55;
   cursor: progress;
 }
+.speech-title .speech-film {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 5px 7px;
+  gap: 5px;
+  border-radius: 7px;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 590;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.speech-title .speech-film:hover { background: var(--mint); }
+.speech-title .speech-film:focus-visible { outline: 2px solid var(--green); }
+@media (max-width: 370px) {
+  .speech-title .speech-film { font-size: 11px; padding-inline: 1px; }
+  .speech-title .speech-film svg { display: none; }
+}

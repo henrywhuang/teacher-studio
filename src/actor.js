@@ -101,6 +101,21 @@ function blinkCurve(age) {
   const t = age * 30
   return t >= 0 && t < 10 ? lerp(blinkLut[t | 0], blinkLut[(t | 0) + 1], t % 1) : 0
 }
+// Resolve authored lip movement even without a manual slider. The common
+// layer has the first jaw basis. A wider motion or an earlier pack without
+// that basis still needs the full expression library.
+const extended = new Set(['Jaw','Seal','Funnel','LowerLip','Tongue','Corner.L','Corner.R'])
+function needsExpressionPack(keys, action, common) {
+  const samples = action.blocks.channels ?? action.meta.channels
+  const quarter = common?.meta.sets?.['Jaw@0.25']
+  return samples.some((value, i) => {
+    if (Math.abs(value) <= 1e-6) return false
+    const key = keys[i % keys.length]
+    if (key === 'Jaw' && quarter && value > 0 && value <= .25) return false
+    return extended.has(key)
+  })
+}
+
 function facialWeights(s, ac, v) {
   const table = new Map()
   const add = (name, q) => {
@@ -121,6 +136,16 @@ function facialWeights(s, ac, v) {
     add('Blink.' + side + '@0.5', 4 * t * (1 - t))
     // The moving lash line must meet the opposing lid throughout a blink.
     // Each half acts on both the head and the attached eyelashes.
+    // At closure the cheek no longer lifts the lower lid. Diction moves
+    // the facial surface directly but the lash and waterline meshes still
+    // need the same change. Apply the correction before subtracting any
+    // recorded speech, so a manual blink can interrupt a captured smile.
+    add('SmileLid.' + side + '@1', Math.max(0, v.Smile) * ((ac.diction ? 1 : 0) - t))
+    add('GazeLid.' + side + '@1', -t * v.GazeY)
+    if (side === 'R') {
+      const pressure = (1 - t) * (0.63 + 0.37 * Math.max(0, v.GazeY))
+      add('LashFold.R@1', Math.max(0, -v['Brow.R']) * (pressure / 0.63 - 1))
+    }
     const open = (v.LidLift || 0) * (1 - t) ** 2 * clamp(1.35 + 1.9 * v['Brow.' + side], 0, 1)
     add('LidLift.' + side + '@1', open)
     basis('Brow.' + side, v['Brow.' + side])
@@ -347,6 +372,11 @@ export async function createActor(options = {}, onSurface = () => {}) {
   const blinkStart = { L: -20, R: -20 }
   let queued = null,
     dirty = true
+  // A dressed lesson uses six files. Nine slots evicted the first half
+  // of the previous performance and caused cascading re-decodes on A/B.
+  // Keep two full performances only on higher-memory, non-touch desktops.
+  const trackSlots = globalThis.navigator?.deviceMemory >= 8 &&
+    !globalThis.matchMedia?.('(pointer: coarse)').matches ? 13 : 9
   const request = (path) => {
     const old = cache.get(path)
     if (old) {
@@ -376,7 +406,7 @@ export async function createActor(options = {}, onSurface = () => {}) {
       })
     cache.set(path, job)
     const tracks = [...cache.keys()].filter((k) => k.startsWith('takes/'))
-    while (tracks.length > 9) cache.delete(tracks.shift())
+    while (tracks.length > trackSlots) cache.delete(tracks.shift())
     return job
   }
   function attach(g, source, atlas, support) {
@@ -433,12 +463,20 @@ export async function createActor(options = {}, onSurface = () => {}) {
     const id = ++serial
     const state = structuredClone(actor)
     const { groups, key, manualLips, urls } = planLook(state, meta, !!solver)
-    const packs = {},
-      total = Object.values(urls).reduce((sum, path) => sum + bytesFor(path), 0)
+    const packs = {}
+    let total = Object.values(urls).reduce((sum, path) => sum + bytesFor(path), 0)
     let done = 0
     await Promise.all(
       Object.entries(urls).map(async ([name, path]) => {
         packs[name] = await request(path)
+        if (id !== serial || disposed) return
+        if (name === 'action' && !state.diction && !urls.voice && !urls.face &&
+            needsExpressionPack(meta.keys, packs.action, await request(urls.eyes))) {
+          const extra = 'expressions.bin'
+          total += bytesFor(extra)
+          packs.face = await request(extra)
+          done += bytesFor(extra)
+        }
         done += bytesFor(path)
         if (id === serial && !disposed)
           options.onProgress?.({ progress: done / total, label: '準備角色' })
@@ -569,8 +607,9 @@ export async function createActor(options = {}, onSurface = () => {}) {
           // In this player all enamel is rigid on the actual joint.
           if (facial && !(meta.dentition && s.area === 'teeth'))
             for (const [key, val] of weights) {
+              if (spoken && s.id === 'p0' && key.startsWith('SmileLid.')) continue
               const q =
-                key.startsWith('GazeY') && s.area !== 'iris'
+                !a.eyes?.meta.sets?.['GazeLid.L@1'] && key.startsWith('GazeY') && s.area !== 'iris'
                   ? val * (1 - (s.side ? v['Blink.' + s.side] : (v['Blink.L'] + v['Blink.R']) * 0.5))
                   : val
               addPacked(p, a.face.blocks, key + '.' + s.id, q / a.face.meta.units)

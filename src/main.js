@@ -1,4 +1,6 @@
-import { prepareLook } from './resources.js'
+import { prepareLook, prepareNext, retainNext } from './resources.js'
+import { nextPartner } from './ahead.js'
+import { words } from './diction/library.js'
 import { cinema } from './cinema.js'
 import { icon } from './icons.js'
 import { tools, panel, format, tabs } from './panels.js'
@@ -313,8 +315,16 @@ const monitor = new ResizeObserver(() => {
 })
 monitor.observe(canvas)
 window.addEventListener('resize', updateSize)
+let readyLabel = ''
 function showProgress({ progress }) {
-  if (ready || failed) return
+  if (failed) return
+  if (ready) {
+    if (waiting && Number.isFinite(progress)) {
+      const label = progress >= 0.995 ? '正在套用動作' : readyLabel + ' · ' + Math.floor(100 * progress) + '%'
+      id('buffer').querySelector('span').textContent = label
+    }
+    return
+  }
   if (Number.isFinite(progress)) {
     id('progress').value = clamp(progress, 0, 1)
     id('load-label').textContent = progress >= 0.99 ? '正在準備燈光' : '正在載入角色'
@@ -330,16 +340,20 @@ function updateTransport() {
 async function sendActor() {
   if (!stage || failed) return
   const version = ++pending
+  lookahead = null
+  const shot = actorSnapshot()
+  retainNext(shot)
+  readyLabel = shot.clip && sequences[shot.clip] ? '準備' + sequences[shot.clip].title : '正在載入'
+  id('buffer').querySelector('span').textContent = readyLabel
   waiting = true
   updateTransport()
   clearTimeout(spinner)
   if (ready)
     spinner = setTimeout(() => {
-      id('buffer').querySelector('span').textContent = '正在載入'
       id('buffer').hidden = false
     }, 280)
   try {
-    await stage.setActor(actorSnapshot())
+    await stage.setActor(shot)
     if (version !== pending || failed) return
     if (!ready) {
       updateSize()
@@ -482,6 +496,7 @@ id('retry').onclick = () => {
   location.reload()
 }
 window.addEventListener('pagehide', (e) => {
+  retainNext(null)
   if (speaking()) deck.pause()
   if (!e.persisted) {
     cancelAnimationFrame(raf)
@@ -604,6 +619,28 @@ function seek(normalized) {
     player()
   }
 }
+let lookahead = null
+function cueNext() {
+  // Use a real playback gesture, not page load, a paused deep link or a
+  // hover. Switching the outfit or entering a new take resets this key.
+  const voice = speaking()
+  const token = voice && deck.playing && deck.time > 0.1
+    ? deck.id
+    : !voice && ui.playlist && state.playing && state.progress > 0.035 ? state.queued : null
+  if (token === null || token === lookahead || queued) return
+  lookahead = token
+  if (voice) {
+    const clip = nextPartner(deck, words)
+    if (clip) prepareNext({ ...actorSnapshot(), clip })
+    return
+  }
+  const i = list.indexOf(token)
+  if (i < 0 || (!state.repeat && i === list.length - 1)) return
+  const copy = { actor: structuredClone(state.actor), keepOutfit: state.keepOutfit }
+  enterClip(copy, list[(i + 1) % list.length])
+  prepareNext(copy.actor)
+}
+
 function frame(now) {
   if (failed || !ready) return
   try {
@@ -635,6 +672,7 @@ function frame(now) {
         stage.render(actorTime(), elapsed, dt, speaking() ? deck.controls : null)
         refreshReading?.(stage)
         showControls(now)
+        cueNext()
       }
     }
     raf = requestAnimationFrame(frame)
@@ -642,7 +680,13 @@ function frame(now) {
     stageError(error)
   }
 }
-document.addEventListener('visibilitychange', () => (lastTime = performance.now()))
+document.addEventListener('visibilitychange', () => {
+  lastTime = performance.now()
+  if (document.hidden) {
+    retainNext(null)
+    lookahead = null
+  }
+})
 id('previous').onclick = () => step(-1)
 id('next').onclick = () => step(1)
 id('play').onclick = playback

@@ -2267,3 +2267,26 @@ body.focus #feedback {
     display: none;
   }
 }
+
+#screen #spoken-class {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 22px;
+  background: #26433b;
+  color: #e1f5e9;
+  font-size: 14px;
+  text-decoration: none;
+}
+#screen #spoken-class:hover { background: #32594d; }
+@media (max-width: 590px) {
+  #screen #spoken-class { font-size: 13px; gap: 4px; padding: 0 9px; }
+  #screen .cinema-info { gap: 7px; }
+  #screen .cinema-info span { font-size: 0; gap: 0; }
+}
+@media (max-width: 369px) {
+  #screen #spoken-class span { display: none; }
+}

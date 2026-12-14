@@ -4,7 +4,7 @@
 
 可直接在瀏覽器操作的 3D 老師。拖曳舞台可以轉動鏡頭，點選動作即可播放。挑選穿搭、手勢和表情後，按「分享」即可把同一段演出交給朋友繼續編排。
 
-[中文 · 爸爸、媽媽](https://henrywhuang.github.io/teacher-studio/?quality=detail#lens=head&say=zh-title)　·　[中文 · 數一數小魚](https://henrywhuang.github.io/teacher-studio/?quality=detail#lens=head&say=zh-folder)
+[中文有聲課堂 · 1080p](https://henrywhuang.github.io/teacher-studio/mandarin/)　·　[中文 · 爸爸、媽媽](https://henrywhuang.github.io/teacher-studio/?quality=detail#lens=head&say=zh-title)　·　[中文 · 數一數小魚](https://henrywhuang.github.io/teacher-studio/?quality=detail#lens=head&say=zh-folder)
 
 [課堂女聲 · 握拳鼓勵](https://henrywhuang.github.io/teacher-studio/#say=kk-bravo)　·　[課堂女聲 · 聽冬不拉](https://henrywhuang.github.io/teacher-studio/#say=kk-dombra)
 
@@ -32,6 +32,8 @@
 ## 角色細節
 
 握拳時拇指最後對掌，指骨中段與指腹各有支撐。西裝肩縫固定在袖片上，抬手時會隨著袖山變形。耳根採用鄰近臉頰的曲面方向和皮膚明暗，保留耳後凹槽。原始 7.2 秒的無聲發音動作也使用日常說話的開口幅度。
+
+輕跳、雙手講解、揮手與握拳鼓勵共用一組小幅張嘴的形變資料。微笑時，左右臉頰會隨各自的眼瞼閉合而放鬆，濕線與睫毛也一起移動。單眼眨眼時，另一側仍會跟隨視線。
 
 ## 逛逛舞台
 
@@ -91,7 +93,9 @@
 
 「下載模型」提供各段獨立的 glTF 2.0 二進位模型。每個檔案有骨架、蒙皮、動作與內嵌材質，可直接匯入 Blender。說話檔中的 Face 另有九個具名口型可供重新編排。詳見[動畫與口型操作](public/films/models/README.md)。
 
-舞台會載入目前穿搭和動作對應的網格與骨骼資料。本版 23 段短片以相同的 WebGPU 模型逐格輸出，使用每秒 30 格的固定鏡位與跟拍鏡位。下載的模型保留各段原有穿搭，不會帶出舞台上臨時調整的造型或表情。不同播放器的燈光、材質和毛髮邊緣會有差異。
+舞台會載入目前穿搭和動作對應的網格與骨骼資料。本版 23 段無聲短片由 Blender Cycles 逐格渲染。帶聲發音和互動動作由瀏覽器以三維模型即時呈現。下載的模型保留各段原有穿搭，不會帶出舞台上臨時調整的造型或表情。不同播放器的燈光、材質和毛髮邊緣會有差異。
+
+桌面播放同組第一句時，若下一句需要另一個教學手勢，舞台會先讀取這套穿搭所需的動作資料。「全部連播」也會準備下一段。一次只暫存一段壓縮資料，最多 8 MiB。未開始播放、分頁在背景、觸控為主或瀏覽器回報節省流量、行動網路及慢速連線時，不會預載下一個動作。影片及下載用的模型不在預載範圍內。
 
 ## 本機開發
 
@@ -119,6 +123,7 @@ npm run preview
 - `src/stage/teaching.js` 依照 30 fps 骨骼軌跡設定教學鏡位與前後鞋底的接地陰影。`src/grip.js` 使用 `gestures.bin` 的 25 個手部取樣。
 - `src/model.js` 定義控制範圍和可分享的演出狀態。`src/panels.js` 與 `src/camera.js` 處理表演控制、視角和觸控。
 - `src/cinema.js` 與 `src/catalog.js` 處理短片播放、同動作切鏡和模型下載。
+- `public/mandarin/` 是獨立的中文有聲入口。`lessons.js` 保存 8 段、72 個字各自的起訖、起音和韻母影格。各句起點依原生影片標記，與 3D 舞台之間用句內秒數銜接。
 - `public/films/index.json` 為影片索引陣列。每筆包含 `id`、`title`、`src`、動作 `group` 和機位 `angle`。可加 `yaw`、`pitch` 指定進入 3D 時的水平角度及俯仰。支援的動作組為 `Speech`、`Goddess`、`Warrior`、`WarriorShort`、`Chair`、`Walk`、`Jump`、`Explain`、`Point`、`Wave`、`Encourage`。
 - `public/films/models.json` 為模型下載索引陣列。每筆包含 `id`、`title` 和 `src`。兩種索引的路徑均相對於 `public/films/`。空陣列會隱藏對應入口。
 - `test/` 使用 Node 原生測試，驗證姿勢與動作資料長度、臉部通道、穿搭、分享狀態和媒體路徑。
@@ -134,6 +139,8 @@ npm run preview
 「發音」提供 56 段帶聲示範。選擇 **Қазақша**、**中文** 或 **Русский**，點一組詞，先看關鍵音，再按播放。選「課堂動作」能聽到老師在抬拳時說「Жарайсың！」或「Молодец!」，或跟著兩次攤手數到四。音訊由你按下播放才會開始。可拖曳時間軸、按半速重聽，或點字母定格觀察。分享連結會保留音段位置、語速和鏡頭。切回其他頁籤，模型會恢復先前的動作與表情。
 
 在這個模式中，嘴唇按口輪匝肌、嘴角與臉頰的控制場變化。舌根、舌中和舌尖沿下顎關節鏈運動，舌尖會在下降前縮回。側視圖從即時網格讀出舌面和唇緣，再加上估計的口蓋與牙弓，供理解相對位置。這些示範並非人體量測或口語評分工具。一般 GLB 下載保留原有的動作和表情庫。這套三語語音和連續舌位控制在互動頁面中提供。
+
+[中文有聲課堂](https://henrywhuang.github.io/teacher-studio/mandarin/) 可以從「觀賞短片」右上角開啟，也可以在「發音」切到中文，按「課堂影片」帶入當下的時間與半速設定。影片以 Blender Cycles 每秒 60 格繪製，使用相同的女聲和動作。讀取影片時不會載入角色網格。可直接跳到[跟讀詞語](https://henrywhuang.github.io/teacher-studio/mandarin/#zh-title)，點[第一個「爸」](https://henrywhuang.github.io/teacher-studio/mandarin/#say=zh-title&soundAt=1.48433&tempo=0.5)，交替按「合唇」與「韻母」，或按兩旁的箭頭逐格看雙唇怎樣鬆開。其餘的字也可以切換起音和韻母。「用 3D 看這句」會保留當下的發音時間和半速設定。點字定格後，複製網址也可以把同一刻分享給別人。影片包含可選的中文字幕和拼音。
 
 **中文課堂** 收錄八句普通話。點漢字或上方的拼音就能定格，再點音段看發音細節。「跟讀詞語」可比較「爸」和「媽」的閉唇與放開。「數一數小魚」和「下課道別」可對照「魚」和「書」的收唇與舌位。錄音採用 Sulafat 女聲，以 [Qwen3 ForcedAligner](https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B) 和 Paraformer 檢查字音時段，另按聲譜調整閉唇、送氣與停頓。音段和舌位為動畫估計，拼音的變調及輕聲以錄音為準。
 

@@ -149,7 +149,7 @@ export function dictionPanel(state, ui) {
      <button data-language="ru" ${press(lang === 'ru')} aria-label="俄語 Русский"><span lang="ru">Русский</span><small>俄語</small></button>
     </div>
     ${lang === 'kk' ? `<div class="speech-banks" role="group" aria-label="選擇音源"><button data-bank="course" ${press(lesson)}>${icon('pronounce', 15)}課堂女聲</button><button data-bank="kk" ${press(!lesson)}>詞句練習</button></div>` : ''}
-    <div class="speech-title"><h2>${heading}</h2>${lesson ? '' : `<button class="sub" data-classroom="1">${word.clip ? '看例詞' : '課堂動作'}</button>`}<button class="sub" data-list="true">${lesson ? '全部例句' : '全部練習'} ${icon('collapse', 13)}</button></div>
+    <div class="speech-title"><h2>${heading}</h2>${lang === 'zh' ? `<a class="speech-film" data-film-line href="./mandarin/#${deck.id}" title="看這一句的課堂演出">${icon('film',14)}課堂影片</a>` : ''}${lesson ? '' : `<button class="sub" data-classroom="1">${word.clip ? '看例詞' : '課堂動作'}</button>`}<button class="sub" data-list="true">${lesson ? '全部例句' : '全部練習'} ${icon('collapse', 13)}</button></div>
     <div class="speech-words" role="group" aria-label="例詞">${choices.map((id) => wordButton(id, deck)).join('')}</div>
     <div class="speech-anatomy">
       <div class="speech-diagram">${profile}</div>
@@ -200,6 +200,22 @@ export function attachReading(aside, deck) {
   let visible = deck.word.phrases?.find(([, lo, hi]) => lo <= deck.word.focus && deck.word.focus <= hi)
   const play = aside.querySelector('[data-voice-play]'),
     mute = aside.querySelector('[data-mute]')
+  const film = aside.querySelector('[data-film-line]')
+  // The two edits have different pauses. Share time within the spoken line,
+  // never an absolute timestamp from the combined movie.
+  let cue = ''
+  function bookmark() {
+    if (!film) return
+    const hash = new URLSearchParams({ say: deck.id, soundAt: String(+deck.time.toFixed(5)) })
+    if (deck.speed === 0.5) hash.set('tempo', '0.5')
+    const href = './mandarin/#' + hash
+    if (cue !== href) film.setAttribute('href', (cue = href))
+  }
+  if (film) {
+    film.addEventListener('click', bookmark)
+    film.addEventListener('contextmenu', bookmark)
+    film.addEventListener('pointerdown', bookmark)
+  }
   const slow = aside.querySelector('[data-half]')
   const styles = [...aside.querySelectorAll('[data-articulation]')]
   let priorScore = null
@@ -208,6 +224,7 @@ export function attachReading(aside, deck) {
     prior = null,
     last
   return function refresh(stage) {
+    if (film && !deck.playing) bookmark()
     if (priorScore !== deck.score) {
       priorScore = deck.score
       frame = -1

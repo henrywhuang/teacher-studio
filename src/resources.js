@@ -1,4 +1,5 @@
 import { oral } from './model.js'
+import { allowAhead, compressedTake } from './ahead.js'
 
 const assetUrl = path => resource(path.startsWith('diction/') ? path : 'assets/' + path)
 
@@ -39,6 +40,26 @@ export function planLook(state, meta, compute) {
   if (!meta.eyeLayer || (manualLips && !state.diction)) urls.face = 'expressions.bin'
   if (hands.L !== 'rest' || hands.R !== 'rest') urls.hands = 'gestures.bin'
   return { groups, key, manualLips, urls }
+}
+
+const upcoming = compressedTake((path, options) => fetch(assetUrl(path), options))
+const canPrepare = () => allowAhead(navigator.connection, matchMedia('(pointer: coarse)').matches, document.hidden)
+
+function trackPaths(actor) {
+  if (!actor?.clip) return []
+  return Object.values(planLook(actor, {}, false).urls).filter((p) => p.startsWith('takes/'))
+}
+
+// Only when a visitor starts a pair or the playlist. No speculative
+// textures, voices, GLBs, movies or other outfit variations.
+export function prepareNext(actor) {
+  const paths = canPrepare() ? trackPaths(actor) : []
+  const weight = paths.reduce((bytes, p) => bytes + bytesFor(p), 0)
+  upcoming.prepare(weight <= 8 * 1024 * 1024 ? paths : [])
+}
+
+export function retainNext(actor) {
+  upcoming.keep(trackPaths(actor))
 }
 
 const loading = new Map()
@@ -86,6 +107,13 @@ export function prepareLook(actor, compute) {
   }
 }
 export async function fetchAsset(path, method) {
+  if (method === 'arrayBuffer' && path.startsWith('takes/')) {
+    const standby = upcoming.claim(path)
+    if (standby) {
+      const bytes = await standby
+      if (bytes) return bytes
+    }
+  }
   const prior = loading.get(path)
   loading.delete(path)
   const url = assetUrl(path)
