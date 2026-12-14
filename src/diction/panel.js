@@ -166,6 +166,10 @@ export function dictionPanel(state, ui) {
       <button data-half="1" ${press(deck.speed === 0.5)}>慢速 ½</button>
       <button data-mute="1"></button>
     </div>
+    <div class="speech-style" role="group" aria-label="嘴型幅度">
+      <button data-articulation="flow" ${press(deck.flowing)}>自然說話</button>
+      <button data-articulation="clear" ${press(!deck.flowing)}>清晰示範</button>
+    </div>
     <div class="speech-views" role="group" aria-label="觀察發音的角度">
       <button data-speech-view="front">正面</button>
       <button data-speech-view="quarter">斜側</button>
@@ -191,11 +195,20 @@ export function attachReading(aside, deck) {
   const play = aside.querySelector('[data-voice-play]'),
     mute = aside.querySelector('[data-mute]')
   const slow = aside.querySelector('[data-half]')
+  const styles = [...aside.querySelectorAll('[data-articulation]')]
+  let priorScore = null
   let previous,
     frame = -1,
     prior = null,
     last
   return function refresh(stage) {
+    if (priorScore !== deck.score) {
+      priorScore = deck.score
+      frame = -1
+      for (const b of styles) {
+        b.setAttribute('aria-pressed', String((b.dataset.articulation === 'flow') === deck.flowing))
+      }
+    }
     const active = deck.active
     if (previous !== active) {
       previous = active

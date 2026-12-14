@@ -17,6 +17,7 @@ export function readingLink(hash) {
     at: at && Number.isFinite(+at) ? limit(+at, words[id].duration) : null,
     speed: speeds.includes(+params.get('tempo')) ? +params.get('tempo') : 1,
     repeat: params.get('again') === '1',
+    style: ['flow', 'clear'].includes(params.get('style')) ? params.get('style') : null,
   }
 }
 
@@ -36,6 +37,10 @@ export function dictionDeck({ onControls, onWord, notify, makeAudio = () => new 
     word: null,
     time: 0,
     score: null,
+    style: null,
+    get flowing() {
+      return this.style === null ? this.word?.source === 'course' : this.style === 'flow'
+    },
     playing: false,
     repeat: false,
     speed: 1,
@@ -76,6 +81,7 @@ export function dictionDeck({ onControls, onWord, notify, makeAudio = () => new 
       p.set('say', this.id)
       p.set('soundAt', String(+this.time.toFixed(5)))
       p.set('tempo', String(this.speed))
+      if (this.style) p.set('style', this.style)
       if (this.repeat) p.set('again', '1')
       return p.toString()
     },
@@ -84,6 +90,7 @@ export function dictionDeck({ onControls, onWord, notify, makeAudio = () => new 
       this.repeat = !!link?.repeat
       this.speed = link?.speed ?? 1
       this.muted = false
+      this.style = link?.style ?? null
       select(link?.id ?? ids('course')[0], false)
       if (link?.at != null) this.time = link.at
     },
@@ -128,6 +135,15 @@ export function dictionDeck({ onControls, onWord, notify, makeAudio = () => new 
       if (!speeds.includes(rate)) return
       this.speed = rate
       if (sound) sound.playbackRate = rate
+      onControls()
+    },
+    setStyle(style) {
+      if (!this.word || !['flow', 'clear'].includes(style) || this.style === style) return
+      // Reuse the exact same audio clock, pose, word and playhead when
+      // comparing the reduced speech gesture and the isolated sound target.
+      this.style = style
+      this.score = delivery(this.word, this.flowing)
+      last = -1
       onControls()
     },
     mute() {
@@ -193,7 +209,7 @@ export function dictionDeck({ onControls, onWord, notify, makeAudio = () => new 
     if (word.lang === 'kk') lastKazakh = bank
     state.id = id
     state.word = word
-    state.score = delivery(word)
+    state.score = delivery(word, state.flowing)
     state.time = state.score.sounds[word.focus].center
     last = -1
     pinned = true

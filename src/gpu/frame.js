@@ -173,6 +173,10 @@ export class Frame {
     data[63] = Number(hasAtlas)
     vector.crossVectors(points.up, points.forward).normalize().toArray(data, 64)
     points.up.toArray(data, 68)
+    // The fourth lanes of the three frame vectors carry the oral window.
+    data[59] = tick.lipDepth ?? 0.097
+    data[67] = tick.lipLevel ?? -0.073
+    data[71] = tick.aperture ?? 0
     let span
     switch (shot.view.focus) {
       case 'head':

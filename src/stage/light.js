@@ -37,6 +37,7 @@ export class Softbox {
     u.uHead.value.copy(points.head)
     u.uCrown.value.copy(points.up)
     u.uFunnel.value = tick.funnel ?? 0
+    u.uMouth.value.set(tick.lipDepth ?? 0.097, tick.lipLevel ?? -0.073, tick.aperture ?? 0)
     u.uLeft.value.crossVectors(points.up, points.forward).normalize()
     u.uClosed.value.set(tick.blinkL, tick.blinkR)
     // The large warm key follows the viewing arc. Floor bounce and

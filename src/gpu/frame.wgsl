@@ -7,10 +7,10 @@ struct Frame {
   focus: vec4f,
   key: vec4f,
   fill: vec4f,
-  rim: vec4f,
+  rim: vec4f,      // w: lip centre, forward from head anchor
   head: vec4f,
-  left: vec4f,
-  crown: vec4f,
+  left: vec4f,     // w: lip height relative to head anchor
+  crown: vec4f,    // w: half the lip opening
   action: vec4f,   // blink L / R, funnel, groom
   film: vec4f,     // horizontal and vertical spans in metres, film resolution
   size: vec4f,     // canvas and illumination resolutions

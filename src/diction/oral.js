@@ -49,6 +49,9 @@ export function activation(v) {
       0.68 * l + 0.46 * s + 0.49 * f,
       0.2 * e + 0.23 * smile + 0.14 * f,
     ].map(unit),
+    // Same physical lower-rim release as the native rig. No tooth scales
+    // or translations change as the tongue approaches the alveolar ridge.
+    unit(0.22 * (v.Extend ?? 0)) * unit(9 * j) * (1 - s) * unit(1 - 1.8 * f) * unit(1 - 2 * l),
   ]
 }
 export function oralMotion(pack, v, matrices, names) {

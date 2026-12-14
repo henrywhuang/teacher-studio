@@ -80,6 +80,7 @@ uniform vec3 uRight, uUp, uView;
 uniform vec3 uKey, uFill, uRim;
 uniform vec3 uHead, uLeft, uCrown;
 uniform float uFunnel;
+uniform vec3 uMouth;
 uniform vec2 uClosed;
 
 uniform sampler2D uAtlas;
@@ -456,8 +457,16 @@ void main() {
     rgb = pigment * tone * (.65 + .35*ambient);
     if(vThread.x>.5)rgb=mix(vec3(.469,.194,.197),pigment*vec3(.93,.99,1.),roundLip)*(.72+.28*ambient);
   } else if (uSurface == 21) {
-    vec3 tissue = mix(pigment*.93,vThread*vec3(1.07,1.035,1.08),roundLip);
-    rgb = tissue*(.74+.26*ambient) + vec3(.051,.036,.036)*sheen;
+    // Same head-local lip aperture as the WebGPU renderer.
+    vec3 rel = vPos-uHead;
+    float distanceIn = max(.004,uMouth.x-dot(rel,forward));
+    float offAxis = dot(rel,uCrown)-uMouth.y;
+    float radius = max(0.,uMouth.z);
+    float sky = radius*inversesqrt(radius*radius+distanceIn*distanceIn+offAxis*offAxis);
+    float opening = sat(.285 + 1.28*sky);
+    vec3 tissue = mix(pigment,vThread*vec3(1.07,1.035,1.08),.53*roundLip);
+    rgb = mix(vec3(.095,.026,.026),tissue,opening)*(.8+.2*ambient)
+      + vec3(.031,.022,.019)*sheen*sky;
   } else if (uSurface == 11 || uSurface == 12) {
     vec3 lit = hairLight(pigment * (.47 + ambient*.54), n, halfDir, sheen);
     rgb = lit + vec3(.098,.089,.087) * rim;
@@ -533,6 +542,7 @@ export function makeUniforms() {
     uGroom: { value: 0 },
     uCrown: { value: new Vector3() },
     uFunnel: { value: 0 },
+    uMouth: { value: new Vector3(.097, -.073, 0) },
     uYarn: { value: yarn() },
     uFootprint: { value: 0 },
     uRight: { value: new Vector3() },

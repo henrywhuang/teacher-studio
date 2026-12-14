@@ -801,6 +801,7 @@ aside.addEventListener('click', (e) => {
   }
   if (speaking()) {
     if (d.bank) return deck.chooseBank(d.bank)
+    if (d.articulation) return deck.setStyle(d.articulation)
     if (d.part != null) return deck.holdWord(+d.part)
     if (d.language) return deck.language(d.language)
     if (d.word || d.pair) return deck.select(d.word || d.pair)

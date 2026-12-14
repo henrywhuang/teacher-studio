@@ -318,8 +318,17 @@ fn verticalFill(v: Surface, colour: vec3f, n: vec3f, facing: f32,
       }
     }
     case 21u: {
-      let tissue = mix(dye*.93,v.thread*vec3f(1.07,1.035,1.08),roundLip);
-      rgb = tissue*(.74+.26*ambient) + vec3f(.051,.036,.036)*sheen;
+      // Approximate the part of the softbox visible through the lip slit.
+      // Operate in head space so turning the camera cannot move the shadow.
+      let rel = v.point - scene.head.xyz;
+      let distanceIn = max(.004,scene.rim.w - dot(rel,forward));
+      let offAxis = dot(rel,scene.crown.xyz) - scene.left.w;
+      let radius = max(0.,scene.crown.w);
+      let sky = radius * inverseSqrt(radius*radius + distanceIn*distanceIn + offAxis*offAxis);
+      let opening = sat(.285 + 1.28*sky);
+      let tissue = mix(dye,v.thread*vec3f(1.07,1.035,1.08),.53*roundLip);
+      rgb = mix(vec3f(.095,.026,.026),tissue,opening)*(.8+.2*ambient)
+        + vec3f(.031,.022,.019)*sheen*sky;
     }
     case 11u,12u: {
       rgb = hair(v,dye*(.47+ambient*.54),n,halfDir,sheen);

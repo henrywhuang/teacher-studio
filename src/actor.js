@@ -604,8 +604,21 @@ export async function createActor(options = {}, onSurface = () => {}) {
       priorL = v['Blink.L']
       priorR = v['Blink.R']
     }
+    // Mouth window in head-local metres. Diction reads both actual lip
+    // margins. Other actions use their jaw and funnel when no section exists.
+    const hinge = clamp((v.Jaw ?? 0) * (1 - (v.Seal ?? 0)), 0, 1)
+    const aperture = spoken
+      ? Math.max(0, (lipSection[29] - lipSection[31]) * 0.0005)
+      : hinge * 0.012 * (1 - 0.46 * (v.Funnel ?? 0))
+    const lipDepth = spoken
+      ? (lipSection[28] + lipSection[30]) * 0.0005 + meta.marks.head[2]
+      : 0.097 + 0.008 * (v.Funnel ?? 0)
+    const lipLevel = spoken
+      ? 1.45652 + (lipSection[29] + lipSection[31]) * 0.0005 - meta.marks.head[3]
+      : -0.073 - hinge * 0.009
     return {
       moved,
+      aperture, lipDepth, lipLevel,
       motionChanged: motionChanged || gripping || speaking,
       track: active.track,
       frame: f,

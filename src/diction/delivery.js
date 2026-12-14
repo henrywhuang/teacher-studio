@@ -22,9 +22,25 @@ function mean(rows,i,k) {
   }
   return v
 }
-export function delivery(word) {
+// Reduce connected speech most at the open end of the jaw range, and
+// keep rounded vowels forward without a large vertical "O". The tongue
+// travels on the mandible. Compensate some of the change in hinge height
+// in millimetres so an upper contact is not driven through the arch.
+export function conversational(q) {
+  const round=ramp((q.Funnel-.12)/.68)
+  const wide=ramp((q.Jaw-.16)/.36)
+  const lift=q.Jaw*(.075+.173*wide+.245*round)
+  q.Jaw-=lift
+  q.Spread*=.953
+  q.Funnel*=1-.082*round
+  q.Elevation-=5.9*lift*(1-q.Seal)
+  q.Advance-=.95*lift*(1-q.Seal)
+  return q
+}
+
+export function delivery(word, flowing=word.source==='course') {
   const {events,duration}=word, score=compile(events,duration)
-  if(word.source!=='course')return score
+  if(!flowing)return score
   const count=Math.ceil(duration*fps)
   const raw=Array.from({length:count+1},(_,i)=>score.at(i/fps))
   const contacts=[]
@@ -55,7 +71,7 @@ export function delivery(word) {
     // The tongue withdraws while the lips and lower teeth are closing.
     q.Extend*=1-.78*closure
     q.Elevation-=Math.max(0,q.Elevation)*.25*closure
-    return q
+    return conversational(q)
   })
   return { ...score,at(time){
     const at=Math.max(0,Math.min(count,time*fps)),lo=Math.floor(at),frac=at-lo

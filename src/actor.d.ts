@@ -59,6 +59,10 @@ export interface Tick {
     path: Float32Array
   }
   funnel: number
+  /** Lip half-gap, forward distance and height about the head anchor, in metres. */
+  aperture: number
+  lipDepth: number
+  lipLevel: number
   blinkL: number
   blinkR: number
   /** Head position between ears, head forward, head up, wrists, ankles, forefeet, all world metres. */

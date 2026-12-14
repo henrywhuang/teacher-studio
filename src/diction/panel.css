@@ -389,6 +389,25 @@
 .speech-words button {
   overflow-wrap: anywhere;
 }
+.speech-style {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 13px;
+  margin-top: 10px;
+  background: var(--card);
+}
+.speech-style button {
+  min-height: 34px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 9px;
+}
+.speech-style [aria-pressed='true'] {
+  color: white;
+  background: var(--green);
+}
 .speech-views {
   display: flex;
   margin-top: 9px;
