@@ -220,12 +220,12 @@ fn studioFill(v: Surface, colour: vec3f, n: vec3f, ambient: f32, facing: f32,
     bank = .046*n.x + .064*diagonal + .067*edge + .021*n.z - .023;
     rgb *= (1.-shade)*mix(vec3f(.955,.94,.91),vec3f(1.066,1.075,1.065),umber);
   }
-  if paint.kind == 4u {
-    // Reflected light reaching the ankle fades towards the floor.
+  if paint.kind == 22u {
+    // The ankle loses the reflected floor light as it rises.
     let high = smoothstep(.19,1.23,v.point.z);
     let fill = .95*deficit + .056*n.y + .11*n.z - .117*slope - .085*edge;
-    bank = fill + mix(-.026,.104,high) - .042*diagonal - .065*n.z*n.z;
-    rgb *= mix(vec3f(.991,.994,1.017),vec3f(1.014,1.,1.),high);
+    bank = fill - .026 - .042*diagonal - .065*n.z*n.z;
+    rgb *= mix(vec3f(1.022,1.012,1.026),vec3f(.936,.962,.991),high);
   }
   return rgb * (1.+clamp(bank,-.18,.44));
 }
@@ -247,9 +247,13 @@ fn verticalFill(v: Surface, colour: vec3f, n: vec3f, facing: f32,
     let flux = (1. - smoothstep(.04,.48,forward.z))*sky*(.084+.024*n.z-.012*edge);
     answer += flux*vec3f(.83,1.,1.067);
   }
-  if paint.kind == 4u {
+  if paint.kind == 3u {
+    // Counter the travelling softbox above the upper plane of the hand.
+    answer *= 1. + .106*floorBounce - .143*smoothstep(.18,.91,scene.view.z);
+  }
+  if paint.kind == 22u {
     let reach = smoothstep(.25,1.35,v.point.z);
-    answer *= 1. + sky*(.036*(1.-reach)-.112*reach*max(0.,n.z));
+    answer *= 1. + .035*low*(1.-reach) + sky*(.036*(1.-reach)-.112*reach*max(0.,n.z));
   }
   if paint.kind == 11u || paint.kind == 12u {
     answer += (.026-.016*n.z)*sky*vec3f(1.,.81,.85);
@@ -283,7 +287,7 @@ fn verticalFill(v: Surface, colour: vec3f, n: vec3f, facing: f32,
   let dye = v.colour;
   var rgb: vec3f;
   switch paint.kind {
-    case 1u,2u,3u,4u: {
+    case 1u,2u,3u,4u,22u: {
       rgb = skin(v,n,ambient,rim,grazing,sheen,specular,roundLip,backlight);
     }
     case 5u: { rgb = dye*(.898+.102*ambient) + vec3f(.02*grazing); }
@@ -370,7 +374,7 @@ fn verticalFill(v: Surface, colour: vec3f, n: vec3f, facing: f32,
   rgb *= .79 + .21*smoothstep(.0005,.034,v.point.z);
   // Lower fill on surfaces facing away from the front light bank.
   let rear = smoothstep(-.48,.91,n.y);
-  if paint.kind == 4u {
+  if paint.kind == 22u {
     rgb *= vec3f(.945,.965,.976)-vec3f(.156,.146,.14)*rear;
   }
   if paint.kind == 14u && paint.pattern == 6u {

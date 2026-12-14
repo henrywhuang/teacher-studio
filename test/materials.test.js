@@ -57,3 +57,17 @@ test('steep views retain the same ceiling and floor response on both renderers',
     assert.match(shader, /rgb = verticalFill\(/)
   }
 })
+
+test('the ankle never samples the articulated hand shadow or crease field', async () => {
+  const { kinds } = await import('../src/surfaces.js')
+  assert.equal(kinds.hand, 3)
+  assert.equal(kinds.foot, 22)
+  assert.notEqual(kinds.foot, kinds.nail)
+  assert.match(gpu, /case 1u,2u,3u,4u,22u:/)
+  assert.match(gl, /uSurface <= 4 \|\| uSurface == 22/)
+  assert.match(await shader('gpu/mesh.wgsl'), /if paint.kind == 3u \{ cut.x = palmShade/)
+  for (const src of [gl, gpu]) {
+    assert.match(src, /\.106\*floorBounce - \.143\*smoothstep/)
+    assert.match(src, /1\.022,1\.012,1\.026/)
+  }
+})

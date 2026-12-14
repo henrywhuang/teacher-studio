@@ -1,39 +1,9 @@
+import { kinds } from '../surfaces.js'
 import { lensCoordinates } from '../stage/accessories.js'
 import { prepareGroom } from '../stage/groom.js'
 import { pattern } from '../stage/textiles.js'
 import { bind, samples, filmFormat, depthFormat, shadowFormat } from './pipelines.js'
 
-const kinds = {
-  head: 1,
-  ear: 2,
-  hand: 3,
-  foot: 3,
-  nail: 4,
-  sclera: 5,
-  iris: 6,
-  lash: 7,
-  brow: 7,
-  lid: 8,
-  teeth: 9,
-  tongue: 21,
-  mouth: 10,
-  crown: 11,
-  fringe: 11,
-  ponytail: 11,
-  tie: 12,
-  yoga: 13,
-  coat: 14,
-  pants: 14,
-  top: 14,
-  lining: 14,
-  form: 14,
-  shoe: 15,
-  sole: 16,
-  watch: 17,
-  button: 18,
-  pin: 19,
-  detail: 20,
-}
 const transmit = new Set(['lash', 'brow', 'lid', 'mouth', 'tongue', 'teeth', 'iris', 'sclera'])
 const stride = 56
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))

@@ -1,3 +1,4 @@
+import { kinds } from '../surfaces.js'
 import {
   DoubleSide,
   FrontSide,
@@ -10,38 +11,6 @@ import {
 } from 'three'
 import { pattern, textiles, yarn } from './textiles.js'
 import { lensCoordinates, separateCrystal } from './accessories.js'
-
-const kinds = {
-  head: 1,
-  ear: 2,
-  hand: 3,
-  foot: 3,
-  nail: 4,
-  sclera: 5,
-  iris: 6,
-  lash: 7,
-  brow: 7,
-  lid: 8,
-  teeth: 9,
-  tongue: 21,
-  mouth: 10,
-  crown: 11,
-  fringe: 11,
-  ponytail: 11,
-  tie: 12,
-  yoga: 13,
-  coat: 14,
-  pants: 14,
-  top: 14,
-  lining: 14,
-  form: 14,
-  shoe: 15,
-  sole: 16,
-  watch: 17,
-  button: 18,
-  pin: 19,
-  detail: 20,
-}
 
 const vertexShader = /* glsl */ `
 attribute vec3 lidColor;
@@ -293,12 +262,12 @@ vec3 studioFill(vec3 colour, vec3 n, float ambient, float facing,
     bank = .046*n.x + .064*diagonal + .067*edge + .021*n.z - .023;
     rgb *= (1.-shade)*mix(vec3(.955,.94,.91),vec3(1.066,1.075,1.065),umber);
   }
-  if (uSurface == 4) {
-    // Reflected light reaching the ankle fades towards the floor.
+  if (uSurface == 22) {
+    // The ankle loses the reflected floor light as it rises.
     float high = smoothstep(.19,1.23,vPos.z);
     float fill = .95*deficit + .056*n.y + .11*n.z - .117*slope - .085*edge;
-    bank = fill + mix(-.026,.104,high) - .042*diagonal - .065*n.z*n.z;
-    rgb *= mix(vec3(.991,.994,1.017),vec3(1.014,1.,1.),high);
+    bank = fill - .026 - .042*diagonal - .065*n.z*n.z;
+    rgb *= mix(vec3(1.022,1.012,1.026),vec3(.936,.962,.991),high);
   }
   return rgb * (1.+clamp(bank,-.18,.44));
 }
@@ -317,9 +286,13 @@ vec3 verticalFill(vec3 colour, vec3 n, float facing, vec3 forward) {
     float flux = (1. - smoothstep(.04,.48,forward.z))*sky*(.084+.024*n.z-.012*edge);
     answer += flux*vec3(.83,1.,1.067);
   }
-  if (uSurface == 4) {
+  if (uSurface == 3) {
+    // Counter the travelling softbox above the upper plane of the hand.
+    answer *= 1. + .106*floorBounce - .143*smoothstep(.18,.91,uView.z);
+  }
+  if (uSurface == 22) {
     float reach = smoothstep(.25,1.35,vPos.z);
-    answer *= 1. + sky*(.036*(1.-reach)-.112*reach*max(0.,n.z));
+    answer *= 1. + .035*low*(1.-reach) + sky*(.036*(1.-reach)-.112*reach*max(0.,n.z));
   }
   if (uSurface == 11 || uSurface == 12) {
     answer += (.026-.016*n.z)*sky*vec3(1.,.81,.85);
@@ -361,7 +334,7 @@ void main() {
     pigment*=1.-gate*soft*folds*vec3(.065,.102,.12);
   }
   vec3 rgb;
-  if (uSurface <= 4) {
+  if (uSurface <= 4 || uSurface == 22) {
     if (uSurface == 1) {
       float left = smoothstep(-.008,.008,dot(vPos-uHead, uLeft));
       float blink = mix(uClosed.y, uClosed.x, left);
@@ -540,7 +513,7 @@ void main() {
   }
   rgb *= .79 + .21 * smoothstep(.0005,.034,vPos.z);
   float rear = smoothstep(-.48,.91,n.y);
-  if (uSurface == 4)
+  if (uSurface == 22)
     rgb *= vec3(.945,.965,.976)-vec3(.156,.146,.14)*rear;
   if (uSurface == 14 && uPattern == 6)
     rgb *= vec3(.882,.909,.906)-vec3(.041,.039,.039)*rear;
