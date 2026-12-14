@@ -142,8 +142,8 @@ export function dictionPanel(state, ui) {
      <button data-language="kk" ${press(lang === 'kk')} aria-label="哈薩克語 Қазақша"><span lang="kk">Қазақша</span> 哈薩克語</button>
      <button data-language="ru" ${press(lang === 'ru')} aria-label="俄語 Русский"><span lang="ru">Русский</span> 俄語</button>
     </div>
-    ${lang === 'kk' ? `<div class="speech-banks" role="group" aria-label="選擇音源"><button data-bank="course" ${press(lesson)}>${icon('pronounce', 15)}課件原聲</button><button data-bank="kk" ${press(!lesson)}>合成練習</button></div>` : ''}
-    <div class="speech-title"><h2>${heading}</h2>${lesson ? '' : `<button class="sub" data-classroom="1">${word.clip ? '看例詞' : '課堂動作'}</button>`}<button class="sub" data-list="true">${lesson ? '全部原聲' : '全部練習'} ${icon('collapse', 13)}</button></div>
+    ${lang === 'kk' ? `<div class="speech-banks" role="group" aria-label="選擇音源"><button data-bank="course" ${press(lesson)}>${icon('pronounce', 15)}課堂女聲</button><button data-bank="kk" ${press(!lesson)}>詞句練習</button></div>` : ''}
+    <div class="speech-title"><h2>${heading}</h2>${lesson ? '' : `<button class="sub" data-classroom="1">${word.clip ? '看例詞' : '課堂動作'}</button>`}<button class="sub" data-list="true">${lesson ? '全部例句' : '全部練習'} ${icon('collapse', 13)}</button></div>
     <div class="speech-words" role="group" aria-label="例詞">${choices.map((id) => wordButton(id, deck)).join('')}</div>
     <div class="speech-anatomy">
       <div class="speech-diagram">${profile}</div>
@@ -179,9 +179,9 @@ export function dictionPanel(state, ui) {
     </div>
     <p class="speech-hint">${hint}</p>
     <div class="speech-detail"><i></i>舌尖　<i class="blade"></i>舌面　·　口腔側視示意　·　點按音段定格</div>
-    <div class="speech-title speech-library" tabindex="-1"><h2>${lesson ? '全部原聲' : '全部練習'}</h2><small>${collection.length} 組 · ${lesson ? '課件男聲' : '合成語音'}</small></div>
+    <div class="speech-title speech-library" tabindex="-1"><h2>${lesson ? '全部例句' : '全部練習'}</h2><small>${collection.length} 組 · ${lesson ? 'Sulafat 女聲' : '合成語音'}</small></div>
     <div class="speech-list">${choicesList}</div>
-    <p class="speech-credit">${lesson ? '配音節選自 Sabaq 哈薩克語數位素養課程第 17 課，保留課件的語速及音色。點選句中單詞可暫停查看。' : '示範音由 Silero 合成。'}口型與舌位依發音特徵設計，音段時間為估計值。</p>
+    <p class="speech-credit">${lesson ? '課堂配音由 Gemini 3.8 Flash TTS 合成，使用 Sulafat 女聲。點選句中單詞可暫停查看。' : '示範音由 Silero 合成。'}口型與舌位依發音特徵設計，音段時間為估計值。</p>
   </div>`
 }
 

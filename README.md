@@ -4,7 +4,7 @@
 
 可直接在瀏覽器操作的 3D 老師。拖曳舞台可以轉動鏡頭，點選動作即可播放。挑選穿搭、手勢和表情後，按「分享」即可把同一段演出交給朋友繼續編排。
 
-[課件原聲 · 握拳鼓勵](https://henrywhuang.github.io/teacher-studio/#say=kk-bravo)　·　[課件原聲 · 冬不拉投影片](https://henrywhuang.github.io/teacher-studio/#say=kk-dombra)
+[課堂女聲 · 握拳鼓勵](https://henrywhuang.github.io/teacher-studio/#say=kk-bravo)　·　[課堂女聲 · 聽冬不拉](https://henrywhuang.github.io/teacher-studio/#say=kk-dombra)
 
 [哈薩克語 · 圓唇與舌位](https://henrywhuang.github.io/teacher-studio/#say=kk-un)　·　[俄語 · 軟硬音](https://henrywhuang.github.io/teacher-studio/#say=ru-lyuk)　·　[握拳鼓勵](https://henrywhuang.github.io/teacher-studio/#say=ru-cheer)　·　[雙手數到四](https://henrywhuang.github.io/teacher-studio/#say=kk-four)
 
@@ -34,7 +34,7 @@
 | 動作 | 播放發音示範、展臂起身、移重回望和站立伸展。戰士二式可切換寬步或縮步。可以暫停、拖曳進度、變速、循環或連播。 |
 | 姿勢 | 有山式、樹式、戰士二式、三角式、星式、女神式、椅子式、戰士三式和側彎式，另有站姿與肖像。姿勢是靜態造型，播放列會顯示可接續的片段。 |
 | 穿搭 | 三款上衣和兩款長褲可自由搭配，另外有瑜伽服、體態服與手錶。自行換裝後會保留穿搭，也能切回依動作自動換裝。 |
-| 發音 | 八段哈薩克語課件原聲，另有哈薩克語和俄語各二十段合成練習，可聽聲音、看舌位，也能逐音停格。 |
+| 發音 | 八段哈薩克語課堂女聲，另有哈薩克語和俄語各二十段詞句練習，可聽聲音、看舌位，也能逐音停格。 |
 | 表情 | 有十種嘴型與表情預設。可以調整下顎、唇形、嘴角、舌尖、視線、雙眉及眼瞼，或讓口型跟著無聲示範變化。 |
 | 手勢 | 可同步調整雙手，也能分別選擇左右手。左右皆以角色自身為準。 |
 | 髮絲 | 選擇服貼、原髮型或蓬鬆，拖曳滑桿微調髮頂。再改變風向、風力、陣風頻率和馬尾展開幅度。 |
@@ -65,7 +65,7 @@
 | [揮手問好](https://henrywhuang.github.io/teacher-studio/#film=Wave-main) | 主鏡頭 | 約 4 秒 |
 | [握拳鼓勵](https://henrywhuang.github.io/teacher-studio/#film=Encourage-main) | 主鏡頭 | 約 3 秒 |
 
-短片使用裝置原生播放器，切換同一動作的機位時保留時間進度。按「用 3D 演出」可以在同一段進度回到互動角色。關閉短片則會回到原有的舞台設定。短片連結會保留機位與時間點。短片與「動作」裡的原始發音練習均為無聲。「發音」頁籤可播放哈薩克語課件原聲和雙語合成練習。
+短片使用裝置原生播放器，切換同一動作的機位時保留時間進度。按「用 3D 演出」可以在同一段進度回到互動角色。關閉短片則會回到原有的舞台設定。短片連結會保留機位與時間點。短片與「動作」裡的原始發音練習均為無聲。「發音」頁籤可播放哈薩克語課堂女聲和雙語詞句練習。
 
 從短片連結進入時，播放器會先載入影片。按「用 3D 演出」才會下載互動角色。全站使用站內資源，無需登入或後端服務。
 
@@ -121,7 +121,7 @@ npm run preview
 
 ## 雙語教學
 
-[自然說話](https://henrywhuang.github.io/teacher-studio/#say=kk-bravo&style=flow&soundAt=1.768) 和 [清晰示範](https://henrywhuang.github.io/teacher-studio/#say=kk-bravo&style=clear&soundAt=1.768) 使用同一段原聲。點「唇部特寫」後切換，播放位置會保持不變。課件預設使用自然說話，單詞練習預設使用清晰示範。也可以先定格單字，再切到側面查看。
+[自然說話](https://henrywhuang.github.io/teacher-studio/#say=kk-bravo&style=flow&soundAt=1.768) 和 [清晰示範](https://henrywhuang.github.io/teacher-studio/#say=kk-bravo&style=clear&soundAt=1.768) 使用同一段女聲。點「唇部特寫」後切換，播放位置會保持不變。課堂句子預設使用自然說話，單詞練習預設使用清晰示範。也可以先定格單字，再切到側面查看。
 
 自然說話會縮小張口和圓唇幅度，保留雙唇音閉合。舌尖先抬過下門牙，接近上齒時下唇略微下降。口腔內的補光隨唇縫大小和舌面深度調整。側視示意圖會顯示被嘴唇與牙齒遮住的部分。
 
@@ -129,6 +129,6 @@ npm run preview
 
 在這個模式中，嘴唇按口輪匝肌、嘴角與臉頰的控制場變化。舌根、舌中和舌尖沿下顎關節鏈運動，舌尖會在下降前縮回。側視圖從即時網格讀出舌面和唇緣，再加上估計的口蓋與牙弓，供理解相對位置。這些示範並非人體量測或口語評分工具。一般 GLB 下載保留原有的動作和表情庫。這套雙語語音和連續舌位控制在互動頁面中提供。
 
-**課件原聲** 選用 Sabaq 哈薩克語數位素養第 17 課的 8 段男聲配音，包括問候、講解、指示、鼓勵和告別。點擊句子中的單詞會暫停並選中該詞，再點音段可單獨觀察唇形和舌位。原始音色與語速保留，動作前後加了靜音。時間依據原錄音、課文、[哈薩克語語音對齊模型](https://huggingface.co/aismlv/wav2vec2-large-xlsr-kazakh)與聲譜圖校正。口型和舌位是動畫設計，不能據此判斷說話者的實際生理結構。
+**課堂女聲** 收錄八句哈薩克語，涵蓋問候、看圖、提問、聽冬不拉、解題、鼓勵及告別。以 [Gemini 3.8 Flash TTS](https://ai.google.dev/gemini-api/docs/speech-generation) 的 Sulafat 女聲合成。音段依照每句新的錄音、文本與[音訊對齊模型](https://huggingface.co/aismlv/wav2vec2-large-xlsr-kazakh)校準。網站讀取完成的語音檔，訪客不需要 API 金鑰。
 
-**合成練習** 的其餘 40 段語音由 [Silero V5 CIS Base](https://github.com/snakers4/silero-models#v5-cis-base-models) 離線合成，採用 kaz_zhadyra 與 ru_zhadyra 聲線。參閱 [MIT 許可](public/licenses/silero.txt)。時間來自合成器的字元長度和人工音段對應，並非實測音素邊界。角色不會使用訪客的麥克風。音段以簡化的語音符號呈現，著重 [哈薩克語](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/353A10BD35418B48B5A6370D9F7D8CE0/S0025100319000185a.pdf/kazakh.pdf) 的圓唇元音、前後舌位與舌背音，以及 [俄語](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/55589EC639ADEF1764B5ECD0B76970FA/S0025100314000395a.pdf/russian.pdf) 的軟硬音、弱化元音與唇齒動作。
+**詞句練習** 的其餘 40 段語音由 [Silero V5 CIS Base](https://github.com/snakers4/silero-models#v5-cis-base-models) 離線合成，採用 kaz_zhadyra 與 ru_zhadyra 聲線。參閱 [MIT 許可](public/licenses/silero.txt)。時間來自合成器的字元長度和人工音段對應，並非實測音素邊界。角色不會使用訪客的麥克風。音段以簡化的語音符號呈現，著重 [哈薩克語](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/353A10BD35418B48B5A6370D9F7D8CE0/S0025100319000185a.pdf/kazakh.pdf) 的圓唇元音、前後舌位與舌背音，以及 [俄語](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/55589EC639ADEF1764B5ECD0B76970FA/S0025100314000395a.pdf/russian.pdf) 的軟硬音、弱化元音與唇齒動作。

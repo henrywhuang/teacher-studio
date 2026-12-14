@@ -74,7 +74,7 @@ function heroMotion(s) {
   )
   return (
     (lessons ? section('常用教學動作', `<div class="choices lessons">${lessons}</div>
-      <button data-action="voiceClass" class="spoken-lesson">${icon('pronounce',18)}<span>哈薩克語課件原聲</span><small>8 段</small>${icon('smallRight',15)}</button>`, play) : '') +
+      <button data-action="voiceClass" class="spoken-lesson">${icon('pronounce',18)}<span>哈薩克語課堂女聲</span><small>8 段</small>${icon('smallRight',15)}</button>`, play) : '') +
     section(
       lessons ? '發音與伸展' : '動作片段',
       `<div class="choices films">${clips(studioClips)}</div>`,

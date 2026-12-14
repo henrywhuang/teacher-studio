@@ -236,7 +236,7 @@ test('recorded course audio is sample-clocked and grouped by the exact spoken wo
     assert.equal(deck.bank, 'course')
     assert.equal(deck.current.symbol, w.events[w.focus][1])
     const markup = dictionPanel(null, { deck })
-    assert(markup.includes('課件原聲') && !markup.includes('Silero'))
+    assert(markup.includes('課堂女聲') && !markup.includes('Silero'))
     assert.equal((markup.match(/data-part=/g) || []).length, w.phrases.length)
     for (const [idx, [title, from, to]] of w.phrases.entries()) {
       assert(title.length > 0 && from <= to)
