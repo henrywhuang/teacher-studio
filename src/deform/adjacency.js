@@ -76,7 +76,7 @@ export function adjacency(surface, bones, pairOffset = 0) {
     pairs[start[b]++] = c | (a << 16)
     pairs[start[c]++] = a | (b << 16)
   }
-  const links = normalLinks(surface)
+  const links = normalLinks(surface, radial)
   if (links) for (let i = 0; i < links.length; i += 2) meta[2 * links[i]] = 0x80000000 | links[i + 1]
   return { meta, pairs, fine: radial !== null, maxBone, repaired: links ? links.length / 2 : 0 }
 }
@@ -87,7 +87,7 @@ export function adjacency(surface, bones, pairOffset = 0) {
 // changing speckles. Choose a reliable support once, in the bind geometry,
 // and use its *current* normal for both rendering backends. No geometry or
 // fibre width ever moves. A connection never crosses to a different mesh.
-function normalLinks(surface) {
+function normalLinks(surface, radial) {
   const g = surface.mesh.geometry
   const p = g.attributes.position.array,
     t = g.index.array,
@@ -127,14 +127,32 @@ function normalLinks(surface) {
   // area. Select support on the same longitudinal strand before that point.
   const ringSides = t[2] - t[0] - 1
   const guided = ringSides > 4 && ringSides <= 64 && t[0] + 1 === t[1] && t[5] === t[0] + ringSides
-  const minimum = surface.area === 'fringe' ? (guided ? 48e-6 : 8e-6) : 2e-6
+  // Small sections of a moving fringe and the skin under the chin can
+  // compress after binding. Reserve more area on those moving surfaces.
+  const minimum = surface.area === 'fringe' ? (guided ? 48e-6 : 32e-6) :
+    surface.area === 'head' ? 32e-6 : 2e-6
   const limit2 = minimum * minimum
+  const rings = surface.area === 'fringe' ? radial : null
   const donor = new Int32Array(n)
   let bad = 0
   for (let j = 0; j < n; j++) {
     const k = j * 4
     const area2 = sum[k] ** 2 + sum[k + 1] ** 2 + sum[k + 2] ** 2
-    if (area2 <= limit2 * sum[k + 3]) {
+    // Motion residuals are quantised at 30,000 units per metre. A ring
+    // smaller than half a step can collapse even when its incident
+    // triangles have high area. Use a section of the same strand.
+    let substep = false
+    if (rings && rings[j] !== noRing) {
+      const start = 3*rings[j]
+      let square = 0
+      for(let axis=0;axis<3;axis++){
+        const first = start+axis, v = p[3*j+axis]
+        const d = (v-p[first]) + (v-p[first+3]) + (v-p[first+6])
+        square += d*d
+      }
+      substep = square < (3 * .5 / 30000) ** 2
+    }
+    if (substep || area2 <= limit2 * sum[k + 3]) {
       donor[j] = -1
       bad++
     } else donor[j] = j
@@ -196,74 +214,53 @@ function normalLinks(surface) {
   return result.length ? new Uint32Array(result) : null
 }
 
-// A bending single strand can dynamically pinch at a twist even when the
-// bind topology is sound. Where adjacent faces almost perfectly cancel,
-// use the physical section radius as a smooth limit of the swept normal.
-// Only the very fine face-framing tubes need this extra fallback.
-function taperedNormals(surface) {
-  if (surface.area !== 'fringe') return null
-  const g = surface.mesh.geometry,
-    p = g.attributes.position.array,
-    t = g.index.array
-  const starts = fibreRings(surface.area, t, g.attributes.position.count)
+// For a fine triangular strand the ring centre remains well defined
+// even when two long adjacent faces cancel at a bend. Form the radial
+// direction before the metre-scale translation, in the current deformed
+// coordinates. Transport it once by the carrying joint. A ring spanning
+// two joint frames still uses its posed triangle normals.
+function fibreNormals(position, starts) {
   if (!starts) return null
-  const sums = new Float32Array(starts.length * 4)
-  return (n) => {
-    sums.fill(0)
-    for (let i = 0; i < t.length; i += 3) {
-      const a = 3 * t[i],
-        b = 3 * t[i + 1],
-        c = 3 * t[i + 2]
-      const x = p[b] - p[a],
-        y = p[b + 1] - p[a + 1],
-        z = p[b + 2] - p[a + 2]
-      const s = p[c] - p[a],
-        u = p[c + 1] - p[a + 1],
-        v = p[c + 2] - p[a + 2]
-      const nx = y * v - z * u,
-        ny = z * s - x * v,
-        nz = x * u - y * s
-      const scale = nx * nx + ny * ny + nz * nz
-      for (let k = i; k < i + 3; k++) {
-        const h = 4 * t[k]
-        sums[h] += nx
-        sums[h + 1] += ny
-        sums[h + 2] += nz
-        sums[h + 3] += scale
-      }
-    }
+  return (n, p = position.array, matrix, bones) => {
     for (let j = 0; j < starts.length; j++) {
-      const at = j * 4,
-        scale = sums[at + 3]
-      const area = sums[at] ** 2 + sums[at + 1] ** 2 + sums[at + 2] ** 2
-      if (starts[j] === noRing || area >= 0.01 * scale) continue
-      const i = 3 * j,
-        k = 3 * starts[j]
-      const x = p[i] - (p[k] + p[k + 3] + p[k + 6]) / 3
-      const y = p[i + 1] - (p[k + 1] + p[k + 4] + p[k + 7]) / 3
-      const z = p[i + 2] - (p[k + 2] + p[k + 5] + p[k + 8]) / 3
-      const r = Math.sqrt(x * x + y * y + z * z)
-      if (r <= 0.000003) continue
-      const f = Math.max(0, (area / scale - 0.0015) / 0.0085),
-        w = f * f * (3 - 2 * f)
-      const dx = (x * (1 - w)) / r + n[i] * w,
-        dy = (y * (1 - w)) / r + n[i + 1] * w,
-        dz = (z * (1 - w)) / r + n[i + 2] * w
-      const inv = 1 / Math.sqrt(dx * dx + dy * dy + dz * dz + 1e-36)
-      n[i] = dx * inv
-      n[i + 1] = dy * inv
-      n[i + 2] = dz * inv
+      const root = starts[j]
+      if (root === noRing) continue
+      if (bones && (bones[root] !== bones[root+1] || bones[root] !== bones[root+2])) continue
+      const i = 3*j, k = 3*root
+      const x = (p[i]-p[k]) + (p[i]-p[k+3]) + (p[i]-p[k+6])
+      const y = (p[i+1]-p[k+1]) + (p[i+1]-p[k+4]) + (p[i+1]-p[k+7])
+      const z = (p[i+2]-p[k+2]) + (p[i+2]-p[k+5]) + (p[i+2]-p[k+8])
+      const r2 = x*x + y*y + z*z
+      if (r2 <= 1e-20) continue
+      const d = 1/Math.sqrt(r2)
+      if (matrix) {
+        const b = 12*bones[j]
+        n[i]   = (matrix[b]*x + matrix[b+1]*y + matrix[b+2]*z)*d
+        n[i+1] = (matrix[b+4]*x + matrix[b+5]*y + matrix[b+6]*z)*d
+        n[i+2] = (matrix[b+8]*x + matrix[b+9]*y + matrix[b+10]*z)*d
+      } else {
+        n[i]=x*d
+        n[i+1]=y*d
+        n[i+2]=z*d
+      }
     }
   }
 }
 
 export function prepareNormalSupport(surface) {
-  const links = normalLinks(surface),
-    tapered = taperedNormals(surface)
-  if (!links && !tapered) return null
+  const {attributes, index} = surface.mesh.geometry
+  const radial = surface.area === 'fringe'
+    ? fibreRings(surface.area,index.array,attributes.position.count)
+    : null
+  const links = normalLinks(surface,radial),
+    fibres = fibreNormals(attributes.position,radial)
+  if (!links && !fibres) return null
   const { normal } = surface.mesh.geometry.attributes
-  return () => {
+  return (working, matrix, bones) => {
     const n = normal.array
+    // Resolve the donor's own orientation first. A recipient ring can
+    // be almost flat even when its supporting ring is well conditioned.
+    fibres?.(n, working, matrix, bones)
     if (links)
       for (let i = 0; i < links.length; i += 2) {
         const a = 3 * links[i],
@@ -272,6 +269,5 @@ export function prepareNormalSupport(surface) {
         n[a + 1] = n[b + 1]
         n[a + 2] = n[b + 2]
       }
-    tapered?.(n)
   }
 }

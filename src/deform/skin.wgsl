@@ -102,17 +102,18 @@ fn normals(@builtin(workgroup_id) block: vec3u, @builtin(local_invocation_index)
   let p = position(i);
   let original = topology[i];
   var info = original;
+  var normalIndex = i;
   let inLocal = (job.x & localNormalBit) != 0u;
   var centre = normalPoint(i, inLocal);
   if ((original.x & 2147483648u) != 0u) {
-    let source = base + (original.x & localMask);
-    info = topology[source];
-    centre = normalPoint(source, inLocal);
+    normalIndex = base + (original.x & localMask);
+    info = topology[normalIndex];
+    centre = normalPoint(normalIndex, inLocal);
   }
   let end = info.x + (info.y & 255u);
   let ring = original.y >> 16u;
-  let tapered = ring != localMask && ((job.x >> 20u) & 3u) == 2u;
-  var scale = 0.;
+  let supportRing = info.y >> 16u;
+  let tapered = supportRing != localMask && ((job.x >> 20u) & 3u) == 2u;
   var sum = vec3f(0.);
   for (var k = info.x; k < end; k++) {
     let pair = pairs[k];
@@ -120,12 +121,11 @@ fn normals(@builtin(workgroup_id) block: vec3u, @builtin(local_invocation_index)
     let c = normalPoint(base + (pair >> 16u), inLocal);
     let face = cross(b - centre, c - centre);
     sum += face;
-    if (tapered) { scale += dot(face, face); }
   }
   let area = dot(sum, sum);
   var n = sum * inverseSqrt(area + 1.e-36);
   if (inLocal) {
-    let j = 3u * ((original.y >> 8u) & 255u);
+    let j = 3u * ((info.y >> 8u) & 255u);
     n = vec3f(dot(stage.joints[j].xyz, n), dot(stage.joints[j+1u].xyz, n),
               dot(stage.joints[j+2u].xyz, n));
   }
@@ -137,10 +137,27 @@ fn normals(@builtin(workgroup_id) block: vec3u, @builtin(local_invocation_index)
     offset = ((p - position(first)) + (p - position(first+1u)) +
               (p - position(first+2u))) * (1./3.);
     radius = length(offset);
-    if (tapered && area < .01 * scale && radius > .000003) {
-      let stable = smoothstep(.0015, .01, area / scale);
-      let dir = mix(offset / radius, n, stable);
-      n = dir * inverseSqrt(dot(dir, dir) + 1.e-36);
+  }
+  // Face normals are underdetermined on collapsed triangular sweeps.
+  // The shared joint frame lets us use the current radial direction
+  // before world rounding. The rendered radius stays with the original
+  // vertex, even when the normal belongs to a supported neighbour.
+  if (tapered && (job.x & worldBit) == 0u) {
+    let first = base + supportRing;
+    let bone = (info.y >> 8u) & 255u;
+    if (((topology[first].y >> 8u) & 255u) == bone &&
+        ((topology[first+1u].y >> 8u) & 255u) == bone &&
+        ((topology[first+2u].y >> 8u) & 255u) == bone) {
+      let q = normalPoint(normalIndex, true);
+      let radial = (q - normalPoint(first, true)) + (q - normalPoint(first+1u, true)) +
+                   (q - normalPoint(first+2u, true));
+      let d = dot(radial, radial);
+      if (d > 1.e-20) {
+        let j = 3u * bone;
+        let axis = radial * inverseSqrt(d);
+        n = vec3f(dot(stage.joints[j].xyz, axis), dot(stage.joints[j+1u].xyz, axis),
+                  dot(stage.joints[j+2u].xyz, axis));
+      }
     }
   }
   let out = i * 10u;

@@ -59,6 +59,14 @@ fn steel(n: vec3f, tint: vec3f, facing: f32) -> vec3f {
   return mix(tint,room*vec3f(.95,.98,1.04),.67) + vec3f(.2*pow(1.-facing,3.));
 }
 
+// The two ears carry weighted skull normals in their otherwise unused
+// three-float field. Length is the skin fraction, direction is in bind
+// space. Zero is unrestricted cartilage, including older asset packs.
+fn faceWeight(v: Surface) -> f32 {
+  if paint.kind == 2u { return sat(length(v.thread)); }
+  return select(0.,1.,paint.kind == 1u);
+}
+
 fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
         sheen: f32, specular: f32, roundLip: f32, backlight: f32) -> vec3f {
   let forward = cross(scene.left.xyz,scene.crown.xyz);
@@ -106,9 +114,10 @@ fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
   // baked neck bounce before evaluating current direct illumination.
   let throatTone = smoothstep(.012,.28,stem) * (1.-.34*smoothstep(.54,.94,stem));
   pigment = mix(pigment,vec3f(.933,.697,.554),throatTone*(.02+.90*baked));
-  let scatter = select(.088,.145,paint.kind == 2u);
+  let tissue = faceWeight(v);
+  let scatter = select(.088,mix(.145,.088,tissue),paint.kind == 2u);
   let glow = vec3f(.8,.48,.31)*(scatter*rim+.033*grazing);
-  let bright = select(.64,.46,paint.kind == 1u);
+  let bright = mix(.64,.46,tissue);
   var rgb = pigment*mix(1.029-.015*neck,ambient,bright) + glow*(1.-.55*neck);
   let glint = select(.027-.018*neck,.167,paint.kind == 4u);
   rgb += vec3f(1.,.90,.81)*glint*sheen;
@@ -117,6 +126,9 @@ fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
     let lip = max(.49*v.stitch.z,rose*bell(v.chart.x,.54,.134)*bell(v.chart.y,.244,.049));
     rgb += vec3f(1.,.92,.91)*lip*(.124*pow(specular,69.)+.026*sheen);
     rgb += vec3f(.04,.021,.016)*lip;
+  }
+  if paint.kind <= 2u {
+    let original = rgb;
     rgb += vec3f(.0,.008,.016)*(1.-neck);
     rgb += vec3f(.026,.039,.044)*sat(-n.z)*(1.-neck);
     // Restore the broad frontal fill without lifting shadows below the jaw.
@@ -126,16 +138,15 @@ fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
     let hollow = 1.-.84*smoothstep(.017,.058,depth)+.44*(1.-smoothstep(-.035,-.002,depth));
     let jaw = lateral*hollow*(1.-smoothstep(-.047,.006,level))*smoothstep(-.13,-.105,level);
     rgb *= vec3f(1.) - jaw*smoothstep(.12,.91,abs(dot(n,scene.left.xyz)))*vec3f(.145,.132,.117);
-  }
-  if paint.kind <= 2u {
+    rgb = mix(original,rgb,tissue);
     let earLight = sign(x)*dot(scene.key.xyz,scene.left.xyz);
     let shade = .287 - .222*smoothstep(.43,.82,earLight);
-    let canopy = scene.action.w*v.stitch.x*select(shade,.092,paint.kind == 1u);
+    let canopy = scene.action.w*v.stitch.x*mix(shade,.092,tissue);
     rgb *= vec3f(1.) - vec3f(1.,.868,.717)*canopy;
     let cheek = max(smoothstep(.021,.058,abs(x)),smoothstep(-.005,.049,depth));
     let opening = smoothstep(-.071,-.011,depth)*cheek;
     let edge = smoothstep(.16,.85,abs(dot(n,scene.right.xyz)));
-    let bounce = select(opening*(.072+.101*edge),.066,paint.kind == 2u);
+    let bounce = mix(.066,opening*(.072+.101*edge),tissue);
     let shelter = (1.-opening)*(1.-smoothstep(-.064,-.019,depth));
     rgb *= vec3f(1.) - scene.action.w*backlight*shelter*vec3f(.145,.135,.116);
     // The hair and occiput shade the back of the neck. Work in the
@@ -152,7 +163,7 @@ fn skin(v: Surface, n: vec3f, ambient: f32, rim: f32, grazing: f32,
     let drape = smoothstep(-.086,-.018,level);
     let cover = mix(.009,.036,occipital)*(1.-.37*drape);
     rgb *= vec3f(1.) - vec3f(.82,.46,.14)*neck*cover;
-    if paint.kind == 2u { rgb *= vec3f(.985,.983,.985); }
+    if paint.kind == 2u { rgb *= mix(vec3f(.985,.983,.985),vec3f(1.),tissue); }
     let throat = max(neck,1.-smoothstep(-.114,-.064,level));
     rgb += vec3f(.97,1.,1.04)*bounce*backlight*(.57-.65*throat+.18*throat*throat);
     let softbox = smoothstep(.01,.86,-dot(forward,scene.key.xyz));
@@ -170,6 +181,7 @@ fn studioFill(v: Surface, colour: vec3f, n: vec3f, ambient: f32, facing: f32,
   let dye = v.colour;
   // Use the studio's fixed fill on diffuse material. The softbox
   // travelling with the camera still supplies glints and casts shadows.
+  let tissue = faceWeight(v);
   let deficit = 1.-ambient;
   let slope = n.x*n.x;
   let diagonal = n.x*n.y;
@@ -200,11 +212,11 @@ fn studioFill(v: Surface, colour: vec3f, n: vec3f, ambient: f32, facing: f32,
   if paint.kind == 13u {
     bank = 1.62*deficit + .22*n.z - .1*slope - .129*edge - .047;
   }
-  if paint.kind == 1u {
+  if paint.kind == 1u || paint.kind == 2u {
     let faceLight = 1.-smoothstep(.21,.62,-n.z)*backlight;
     let falloff = faceLight*(1.-smoothstep(.09,.51,v.cut.z));
     let cool = .48*deficit + .094*n.z - .087*n.z*n.z - .032*slope;
-    bank = falloff*(cool + .036*n.x + .052*diagonal - .017*edge - .008);
+    bank = tissue*falloff*(cool + .036*n.x + .052*diagonal - .017*edge - .008);
     let collar = smoothstep(.25,.71,v.cut.z);
     rgb += vec3f(.010,.004,.001)*collar;
   }
@@ -269,7 +281,13 @@ fn verticalFill(v: Surface, colour: vec3f, n: vec3f, facing: f32,
 
 @fragment fn shade(v: Surface) -> @location(0) vec4f {
   let face = unit(cross(dpdy(v.point),dpdx(v.point)));
-  let normal = select(face,unit(v.normal),dot(v.normal,v.normal)>1.e-16);
+  var normal = select(face,unit(v.normal),dot(v.normal,v.normal)>1.e-16);
+  if paint.kind == 2u {
+    let up = scene.crown.xyz;
+    let side = scene.left.xyz;
+    let support = side*v.thread.x - cross(side,up)*v.thread.y + up*v.thread.z;
+    normal = unit((1.-faceWeight(v))*normal + support);
+  }
   let view = scene.view.xyz;
   let n = select(normal,-normal,dot(normal,view)<0.);
   let facing = sat(dot(n,view));

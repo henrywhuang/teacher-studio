@@ -312,7 +312,7 @@ function poseSurface(item, M, wind, phase, fan, actor, solver, upload, torso) {
   } else {
     if (item.localNormals) normals(geo, p, M, bone[0] * 12)
     else normals(geo, geo.attributes.position.array, null, 0)
-    item.repair?.()
+    item.repair?.(p, M, bone)
   }
 }
 

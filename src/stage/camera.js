@@ -205,6 +205,7 @@ export class Framing {
   dirty = true
   bounds = null
   take = null
+  spokenGesture = false
 
   resize(width, height) {
     this.aspect = width / height
@@ -212,8 +213,9 @@ export class Framing {
     this.bounds = null
   }
 
-  setActor({ clip, shortStep }) {
+  setActor({ clip, shortStep, diction }) {
     this.take = travel[clip === 'Warrior' && shortStep ? 'WarriorShort' : clip] || null
+    this.spokenGesture = !!(diction && clip)
     this.bounds = null
     this.dirty = true
   }
@@ -230,7 +232,13 @@ export class Framing {
   fit(surfaces, tick) {
     const { yaw, pitch, focus, zoom, x, y } = this.view
     const { right, up, towards, aspect } = this
-    orbit(yaw, pitch, right, up, towards)
+    // On a pointing or explanatory gesture the speaker turns away from
+    // the torso. Measure the pronunciation view from the head's horizontal
+    // axis so that a profile stays side-on. Preserve nods, tilt and horizon.
+    const forward = tick.points.forward
+    const heading = this.spokenGesture && focus === 'head' && forward &&
+      Math.hypot(forward.x, forward.y) > 1e-4 ? Math.atan2(forward.x, -forward.y) / radians : 0
+    orbit(yaw + heading, pitch, right, up, towards)
     if (tick.moved || !this.bounds) {
       const actual = frameBounds(surfaces, focus, right, up)
       if (tick.track && (focus === 'body' || focus === 'feet'))

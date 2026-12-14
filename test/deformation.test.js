@@ -74,6 +74,76 @@ test('a cancelled area sum uses the same adjacent normal on both backends', () =
   assert.deepEqual([...normal.slice(0, 3)], [0, 0, 1])
 })
 
+test('a tapered strand keeps the normal of its own supported section as the tip bends', () => {
+  const positions = [], indices = []
+  const radii = [140e-6, 70e-6, 8e-6, 4e-6]
+  for(const [ring, radius] of radii.entries()) {
+    for(let j=0;j<3;j++){
+      const a=2*Math.PI*j/3, i=ring*3+j, next=ring*3+(j+1)%3
+      positions.push(radius*Math.cos(a),radius*Math.sin(a),1.4+.004*ring)
+      if(ring+1<radii.length)indices.push(i,next,next+3,i,next+3,i+3)
+    }
+  }
+  const hair=surface('lock',positions,indices,'fringe')
+  const {meta,repaired}=adjacency(hair,new Uint8Array(12))
+  const repair=prepareNormalSupport(hair)
+  assert(repaired>0)
+  const {normal,position}=hair.mesh.geometry.attributes
+  // Turn the final cross section back over the preceding one. A normal
+  // from the donor's ring must not be mixed with the folded tip's offset.
+  const p=position.array
+  for(let j=0;j<3;j++){
+    p[27+3*j]=p[9+3*j]
+    p[28+3*j]=p[10+3*j]
+    p[29+3*j]=p[11+3*j]
+  }
+  const original=p.slice()
+  for(let i=0;i<12;i++)normal.array.set([0,0,1],3*i)
+  repair()
+  for(let i=0;i<12;i++) {
+    if(!(meta[2*i]>>>31))continue
+    const donor=meta[2*i]&65535
+    assert.equal(donor%3,i%3)
+    assert.equal(meta[donor*2]>>>31,0)
+    assert.deepEqual(normal.array.slice(i*3,i*3+3),normal.array.slice(donor*3,donor*3+3))
+  }
+  assert.deepEqual(p,original)
+})
+
+test('small skin corners borrow a connected normal without moving the skin or denser cloth', () => {
+  const points = [0,0,0, 1e-3,0,0, 0,20e-6,0, 1e-3,1e-3,0]
+  const faces = [0,1,2, 1,3,2]
+  const bones = new Uint8Array(4)
+  const skin=surface('chin',points,faces)
+  assert.equal(adjacency(skin,bones).repaired,1)
+  assert.equal(adjacency(surface('coat',points,faces,'coat'),bones).repaired,0)
+})
+
+test('fine hair directions follow each ring’s joint independently of the translation of the head', () => {
+  const g=surface('edge',[
+    .00012,0,1.5, -.00006,.0001,1.5, -.00006,-.0001,1.5,
+    .00012,0,1.51, -.00006,.0001,1.51, -.00006,-.0001,1.51,
+  ],[0,1,4,0,4,3,1,2,5,1,5,4,2,0,3,2,3,5],'fringe')
+  const attr=g.mesh.geometry.attributes
+  const repair=prepareNormalSupport(g)
+  const positions=attr.position.array.slice()
+  const joint=new Float32Array([0,-1,0,7, 1,0,0,-8, 0,0,1,9])
+  const skin=new Uint8Array(6)
+  repair(positions,joint,skin)
+  const directions=attr.normal.array
+  assert(Math.abs(directions[0])<1e-6 && directions[1]>.9999)
+  const original=directions.slice()
+  joint[3]=230; joint[7]=117; joint[11]=-19
+  repair(positions,joint,skin)
+  assert.deepEqual(directions,original)
+  // An edge crossing a joint must use its posed face normal instead
+  // of interpreting coordinates from different bone-local frames.
+  directions.set([0,0,1],0)
+  skin[1]=1
+  repair(positions,joint,skin)
+  assert.deepEqual([...directions.slice(0,3)],[0,0,1])
+})
+
 test('static poses, in-place edits and wind reuse the same GPU slots without stale data', async (t) => {
   // Exercise queue scheduling without requiring a browser or a GPU in CI.
   const oldFlags = globalThis.GPUBufferUsage,

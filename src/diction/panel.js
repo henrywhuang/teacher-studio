@@ -114,7 +114,7 @@ function wordButton(id, deck) {
 function transcript(word) {
   if (word.lang === 'zh') {
     const syllables = word.phrases.map(([text, , , pinyin], i) =>
-      `<button data-part="${i}" aria-label="${text} ${pinyin}"><span lang="zh-Latn">${pinyin}</span>${text}</button>`)
+      `<button data-part="${i}"${text.length > 1 ? ' data-punct' : ''} aria-label="${text} ${pinyin}"><span lang="zh-Latn">${pinyin}</span>${text}</button>`)
     return `<div class="speech-script mandarin" lang="zh-Hans" role="group" aria-label="點字定位">${syllables.join('')}</div>`
   }
   const buttons = word.phrases.map(([text], i) => `<button data-part="${i}">${text}</button>`).join(' ')

@@ -500,6 +500,10 @@
   color: var(--secondary);
   font-weight: 530;
 }
+.speech-script.mandarin [data-punct] span {
+  /* Centre the reading over the character, not the following full-width mark. */
+  margin-inline-end: 17px;
+}
 .speech-script.mandarin [aria-pressed='true'] span {
   color: inherit;
 }

@@ -203,11 +203,19 @@ vec3 brushedMetal(vec3 n, vec3 tint, float ndv) {
 // Inputs are authored as display-referred sRGB. Preserve painted colour
 // relationships while adding soft geometric modulation and broad highlights.
 // Keep this material response in step with gpu/surface.wgsl.
+// Bound ear normals share the head frame and carry the amount of
+// temporal skin in their length. Other surfaces retain their charts.
+float faceWeight() {
+  if (uSurface == 2) return sat(length(vThread));
+  return uSurface == 1 ? 1. : 0.;
+}
+
 vec3 studioFill(vec3 colour, vec3 n, float ambient, float facing,
                 vec3 forward, float backlight) {
   vec3 rgb = colour;
   // Use the studio's fixed fill on diffuse material. The softbox
   // travelling with the camera still supplies glints and casts shadows.
+  float tissue = faceWeight();
   float deficit = 1.-ambient;
   float slope = n.x*n.x;
   float diagonal = n.x*n.y;
@@ -243,11 +251,11 @@ vec3 studioFill(vec3 colour, vec3 n, float ambient, float facing,
   if (uSurface == 13) {
     bank = 1.62*deficit + .22*n.z - .1*slope - .129*edge - .047;
   }
-  if (uSurface == 1) {
+  if (uSurface == 1 || uSurface == 2) {
     float faceLight = 1.-smoothstep(.21,.62,-n.z)*backlight;
     float falloff = faceLight*(1.-smoothstep(.09,.51,vCut.z));
     float cool = .48*deficit + .094*n.z - .087*n.z*n.z - .032*slope;
-    bank = falloff*(cool + .036*n.x + .052*diagonal - .017*edge - .008);
+    bank = tissue*falloff*(cool + .036*n.x + .052*diagonal - .017*edge - .008);
     float collar = smoothstep(.25,.71,vCut.z);
     rgb += vec3(.010,.004,.001)*collar;
   }
@@ -312,6 +320,10 @@ void main() {
   if (dot(n,n) < .1) n = unit(cross(dFdx(vPos), dFdy(vPos)));
   // A very narrow skinned triangle may locally change winding during a
   // grasp. Face the interpolated normal, not the triangle, towards the eye.
+  if (uSurface == 2) {
+    vec3 support = uLeft*vThread.x - cross(uLeft,uCrown)*vThread.y + uCrown*vThread.z;
+    n = unit((1.-faceWeight())*n + support);
+  }
   if (dot(n,uView) < 0.) n = -n;
   float ndv = sat(dot(n,uView));
   float nl = dot(n, uKey);
@@ -361,9 +373,10 @@ void main() {
     float baked = smoothstep(.652,.824,pigment.g);
     float throatTone = smoothstep(.012,.28,stem) * (1.-.34*smoothstep(.54,.94,stem));
     pigment = mix(pigment,vec3(.933,.697,.554),throatTone*(.02+.90*baked));
-    float scatter = uSurface == 2 ? .145 : .088;
+    float tissue = faceWeight();
+    float scatter = uSurface == 2 ? mix(.145,.088,tissue) : .088;
     vec3 glow = vec3(.80,.48,.31) * (scatter * rim + .033 * grazing);
-    float bright = uSurface == 1 ? .46 : .64;
+    float bright = mix(.64,.46,tissue);
     rgb = pigment * mix(1.029 - .015*neck, ambient, bright) + glow*(1. - .55*neck);
     float highlight = uSurface == 4 ? .167 : .027 - .018*neck;
     rgb += vec3(1.,.90,.81) * highlight * sheen;
@@ -375,6 +388,9 @@ void main() {
       float wet = pow(sat(dot(n,halfDir)),69.);
       rgb += vec3(1.,.92,.91) * lip * (.124*wet + .026*sheen);
       rgb += vec3(.04,.021,.016) * lip;
+    }
+    if (uSurface == 1 || uSurface == 2) {
+      vec3 original = rgb;
       rgb += vec3(.0,.008,.016) * (1. - neck);
       rgb += vec3(.026,.039,.044) * sat(-n.z) * (1. - neck);
       // Broad falloff under the cheekbone, attached to the side plane
@@ -388,11 +404,12 @@ void main() {
       hollow += .44*(1.-smoothstep(-.035,-.002,front));
       float jaw = lateral*hollow*(1.-smoothstep(-.047,.006,level))*smoothstep(-.13,-.105,level);
       rgb *= 1. - jaw*smoothstep(.12,.91,abs(dot(n,uLeft))) * vec3(.145,.132,.117);
+      rgb = mix(original,rgb,tissue);
     }
     if (uSurface == 1 || uSurface == 2) {
       float earLight = sign(dot(vPos-uHead,uLeft))*dot(uKey,uLeft);
       float shade = .287 - .222*smoothstep(.43,.82,earLight);
-      float canopy = uGroom*vStitch.x*(uSurface == 1 ? .092 : shade);
+      float canopy = uGroom*vStitch.x*mix(shade,.092,tissue);
       rgb *= 1. - vec3(1.,.868,.717)*canopy;
       // As the head turns away, the frontal bank becomes a soft bounce
       // on the jawline. The nape stays sheltered beneath the tied hair.
@@ -401,7 +418,7 @@ void main() {
       float cheek = max(smoothstep(.021,.058,side),smoothstep(-.005,.049,depth));
       float opening = smoothstep(-.071,-.011,depth) * cheek;
       float edge = smoothstep(.16,.85,abs(dot(n,uRight)));
-      float rimLight = uSurface == 2 ? .066 : opening*(.072+.101*edge);
+      float rimLight = mix(.066,opening*(.072+.101*edge),tissue);
       float shelter = (1.-opening) * (1.-smoothstep(-.064,-.019,depth));
       rgb *= 1. - uGroom*backlight*shelter*vec3(.157,.146,.124);
       // Match the head-relative lighting used by the WebGPU renderer.
@@ -416,7 +433,7 @@ void main() {
       float drape = smoothstep(-.086,-.018,level);
       float cover = mix(.009,.036,occipital)*(1.-.37*drape);
       rgb *= 1. - vec3(.82,.46,.14)*neck*cover;
-      if (uSurface == 2) rgb *= vec3(.985,.983,.985);
+      if (uSurface == 2) rgb *= mix(vec3(.985,.983,.985),vec3(1.),tissue);
       float throat = max(neck,1.-smoothstep(-.114,-.064,level));
       rgb += vec3(.97,1.,1.04)*rimLight*backlight*(.57-.65*throat+.18*throat*throat);
       float softbox = smoothstep(.01,.86,-dot(forward,uKey));

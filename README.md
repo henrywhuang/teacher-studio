@@ -29,6 +29,10 @@
 
 打開[左手近景](https://henrywhuang.github.io/teacher-studio/?quality=detail#p=Goddess&set=yoga&lens=hand.L&l=fist&curlL=0.62&az=42&el=4&w=0&Wind=0)，在「手勢」選「左手」。拖曳「握拳程度」可停在放鬆至握緊之間的任意進度。換成右手時會保留左手的設定。兩手的進度與鏡位都可以分享。
 
+## 角色細節
+
+握拳時拇指最後對掌，指骨中段與指腹各有支撐。西裝肩縫固定在袖片上，抬手時會隨著袖山變形。耳根採用鄰近臉頰的曲面方向和皮膚明暗，保留耳後凹槽。原始 7.2 秒的無聲發音動作也使用日常說話的開口幅度。
+
 ## 逛逛舞台
 
 | 功能 | 玩法 |
@@ -123,7 +127,7 @@ npm run preview
 
 ## 三語教學
 
-[自然說話](https://henrywhuang.github.io/teacher-studio/#lens=head&say=kk-dombra&style=flow&soundAt=1.755) 和 [清晰示範](https://henrywhuang.github.io/teacher-studio/#lens=head&say=kk-dombra&style=clear&soundAt=1.755) 使用同一段女聲。點「唇部特寫」後切換，播放位置會保持不變。所有課堂句子和雙語練習預設使用「自然說話」。選「清晰示範」可加強發音動作。也可以先定格單字，再切到側面查看。
+[自然說話](https://henrywhuang.github.io/teacher-studio/#lens=head&say=kk-dombra&style=flow&soundAt=1.755) 和 [清晰示範](https://henrywhuang.github.io/teacher-studio/#lens=head&say=kk-dombra&style=clear&soundAt=1.755) 使用同一段女聲。點「唇部特寫」後切換，播放位置會保持不變。所有課堂句子和雙語練習預設使用「自然說話」。選「清晰示範」可加強發音動作。發音特寫的水平角度會跟隨頭部，老師指向黑板時仍可從正面或側面觀察雙唇。選「半身」回到舞台鏡位。也可以先定格單字，再切到側面查看。
 
 自然說話按照音段長度和鄰音調整唇寬與下顎開度。短促的 о、ө 保留較小的唇縫，持續母音可以再打開一點。雙唇音仍能閉合。舌尖先抬過下門牙，接近上齒時下唇略微下降。口腔內的補光隨唇縫大小和舌面深度調整。側視示意圖會顯示被嘴唇與牙齒遮住的部分。
 

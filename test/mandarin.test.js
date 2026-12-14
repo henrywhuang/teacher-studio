@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { sequences } from '../src/model.js'
+import { Framing } from '../src/stage/camera.js'
+import { Vector3 } from 'three'
 import { dictionDeck, readingLink } from '../src/diction/deck.js'
 import { articulation } from '../src/diction/tongue.js'
 import { delivery } from '../src/diction/delivery.js'
@@ -10,6 +12,27 @@ import { dictionPanel } from '../src/diction/panel.js'
 
 const reader = () => dictionDeck({ onControls() {}, onWord() {}, notify() {} })
 const ids = banks.zh.flatMap(row => row[2])
+
+test('profile is relative to a speaking teacher, while half-body and unvoiced actions keep the stage axis', () => {
+  const framing=new Framing()
+  framing.resize(550,540)
+  const points={head:new Vector3(0,0,1.52),forward:new Vector3()}
+  const tick={moved:true,points}
+  for(const turn of [-36,-19,0,21,38]) {
+    const a=turn*Math.PI/180
+    points.forward.set(Math.sin(a),-Math.cos(a),.07).normalize()
+    for(const diction of [false,true])for(const focus of ['bust','head']){
+      framing.setActor({clip:'Point',diction})
+      for(let yaw=0;yaw<360;yaw+=5) {
+        framing.setCamera({focus,yaw,pitch:0,zoom:1,x:0,y:0})
+        framing.fit([],tick)
+        const angle=(yaw+(diction&&focus==='head'?turn:0))*Math.PI/180
+        assert(framing.towards.distanceTo(new Vector3(Math.sin(angle),-Math.cos(angle),0))<1e-8)
+        if(diction && focus==='head' && yaw%180===90)assert(Math.abs(framing.towards.dot(points.forward))<1e-8)
+      }
+    }
+  }
+})
 
 test('eight classroom recordings and 72 spoken characters have an ordered Mandarin clock', async () => {
   assert.equal(ids.length,8)
