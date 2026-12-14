@@ -54,19 +54,24 @@ const deck = (ui.deck = dictionDeck({
   onControls: () => {
     if (speaking()) player()
   },
-  onWord: (previous) => {
-    if (previous !== deck.word.clip) {
+  onWord: (previous, priorLanguage) => {
+    const changed = previous !== deck.word.clip
+    // Keep the selected mouth or profile close-up across teaching gestures.
+    if (deck.word.lang === 'zh') {
+      if (priorLanguage !== 'zh') frameReading()
+      else if (changed && state.camera.focus === 'bust') frameReading(false, true)
+    } else if (changed || priorLanguage === 'zh') {
       frameReading()
-      syncActor()
     }
+    if (changed) syncActor()
     renderPanel()
     aside.scrollTop = 0
     player()
   },
 }))
 const actorTime = () => (speaking() && deck.word.clip ? deck.progress : state.progress)
-function frameReading(immediate = false) {
-  const talking = deck.word.clip
+function frameReading(immediate = false, showGesture = false) {
+  const talking = deck.word.lang === 'zh' && !showGesture ? null : deck.word.clip
   scene.spin(false)
   const wide = talking === 'Point'
   scene.camera(
@@ -791,12 +796,10 @@ aside.addEventListener('click', (e) => {
   const d = btn.dataset,
     a = state.actor,
     o = a.outfit
-  if (d.action === 'voiceClass') {
-    const sample =
-      { Wave: 'kk-greeting', Explain: 'kk-dombra', Point: 'kk-folder', Encourage: 'kk-bravo' }[
-        a.clip
-      ] || 'kk-bravo'
-    deck.restore({ id: sample })
+  if (d.action === 'voiceClass' || d.action === 'voiceMandarin') {
+    const topic = { Wave: 'greeting', Explain: 'dombra', Point: 'folder', Encourage: 'bravo' }[a.clip] || 'bravo'
+    const lang = d.action === 'voiceMandarin' ? 'zh' : 'kk'
+    deck.restore({ id: lang + '-' + topic })
     return openTab('diction')
   }
   if (speaking()) {
@@ -807,7 +810,7 @@ aside.addEventListener('click', (e) => {
     if (d.word || d.pair) return deck.select(d.word || d.pair)
     if (d.speechView) {
       const view = d.speechView
-      if (view === 'class') return frameReading()
+      if (view === 'class') return frameReading(false, true)
       scene.spin(false)
       if (view === 'lips') {
         scene.camera({ focus: 'head', yaw: 0, pitch: 0, zoom: 2.65, x: 0, y: -0.28 })
@@ -931,7 +934,7 @@ id('guide').onclick = () =>
 <div><dt>平移鏡頭</dt><dd>按住 Shift 拖曳、使用滑鼠右鍵拖曳，或用雙指一起移動。</dd></div>
 <div><dt>動作與姿勢</dt><dd>片段點一次就會播放。瑜伽姿勢可以自由轉動欣賞，播放列會標示下一段可播的動作。</dd></div>
 <div><dt>自由換裝</dt><dd>替換上衣、長褲與配件後，換動作也會保留穿搭。在「穿搭」關閉保留，即可依動作自動換裝。</dd></div>
-<div><dt>雙語發音</dt><dd>選擇「發音」，切換哈薩克語或俄語。哈薩克語提供「課堂女聲」與「詞句練習」。點單詞或字母可定格，深綠色圓點標示舌尖，紅色圓點標示舌面。</dd></div>
+<div><dt>三語發音</dt><dd>選擇「發音」，切換哈薩克語、中文或俄語。中文可點選拼音或漢字，哈薩克語可切換「課堂女聲」與「詞句練習」。點音段可定格。深綠色圓點標示舌尖，紅色圓點標示舌面。</dd></div>
 <div><dt>表情與口型</dt><dd>在「表情」拖動視線或手動調整嘴型。「動作」中的原始發音練習為無聲，選「跟隨動作」即可恢復片段的表情。</dd></div>
 <div><dt>畫質</dt><dd>「精細」固定較高解析度。關閉時，畫面在停止操作後會恢復細節。目前使用 ${canvas.dataset.engine || '硬體加速'}。</dd></div>
 <div><dt>快捷鍵</dt><dd>空白鍵播放或暫停。點選舞台後用方向鍵轉動，按 0 回正。Esc 離開專注模式。</dd></div>

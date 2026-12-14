@@ -98,7 +98,7 @@ export function dictionDeck({ onControls, onWord, notify, makeAudio = () => new 
       if (has(id)) select(id, true)
     },
     language(lang) {
-      if (!['kk', 'ru'].includes(lang) || lang === this.word.lang) return
+      if (!['kk', 'zh', 'ru'].includes(lang) || lang === this.word.lang) return
       const parallel = lang + this.id.slice(2)
       const prior = remembered[lang === 'kk' ? lastKazakh : lang]
       this.select(this.word.clip && has(parallel) ? parallel : prior)
@@ -202,6 +202,7 @@ export function dictionDeck({ onControls, onWord, notify, makeAudio = () => new 
   }
   function select(id, update) {
     const previous = state.word?.clip
+    const language = state.word?.lang
     stop()
     const word = words[id]
     const bank = bankFor(word)
@@ -215,7 +216,7 @@ export function dictionDeck({ onControls, onWord, notify, makeAudio = () => new 
     pinned = true
     if (update) {
       state.warm()
-      onWord(previous)
+      onWord(previous, language)
     }
   }
   function pause(redraw = true) {

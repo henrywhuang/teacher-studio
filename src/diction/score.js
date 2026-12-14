@@ -56,6 +56,18 @@ register('q', 'Q', .04, .063, '舌根向後上方收，舌尖放低')
 register('ʁ ɣ χ', 'Gh', .038, .073, '舌根靠後，保留摩擦的窄縫')
 register('x h', 'X', .03, .098, '舌背靠近軟顎，保留窄縫')
 register('xʲ', 'G', .01, .28, '舌背向前抬起，保留窄縫')
+// Mandarin. Use independent tongue and lip targets. Aspiration belongs
+// to the release interval, with no additional opening of the jaw.
+register('pʰ', 'darkM', 0, 0, '雙唇閉合後送氣，接著進入韻母', 'seal')
+register('tʰ', 'D', .023, .14, '舌尖輕抵上齒齦，放開時送氣')
+register('kʰ', 'K', .025, .14, '舌背靠近軟顎，放開時送氣')
+register('tɕʰ', 'DP', .14, .20, '舌面前部靠近硬顎，放開時送氣', 'affricate')
+register('tsʰ', 'D', .015, .35, '舌尖靠前，放開時送氣', 'affricate')
+register('tʂ tʂʰ', 'D', .21, .08, '舌尖往齒齦後方抬起，再放出摩擦音', 'affricate')
+register('ɤ', 'neutral', .014, .12, '舌身略往後，嘴唇放鬆', 'vowel')
+register('ɥ', 'Y', .70, .025, '舌面靠前，圓唇後快速滑向下一個音')
+register('ɻ̩', 'Sh', .155, .09, '保留舌尖稍後的位置，放鬆雙唇', 'vowel')
+register('ɹ̩', 'S', .026, .26, '舌尖保持靠前，輕輕展唇', 'vowel')
 export const symbols = Object.keys(book)
 const clamp = n => Math.min(1, Math.max(0, n))
 const ease = x => (x=clamp(x), x*x*(3-2*x))
@@ -121,7 +133,8 @@ export function compile(events, duration) {
     }
     keys.push(s)
     if(s.kind==='softStop' || s.kind==='affricate'){
-      const release=target(s.kind==='softStop'?'sʲ':s.symbol==='ts'?'s':'ɕ')
+      const release=target(s.kind==='softStop'?'sʲ':s.symbol.startsWith('ts')?'s':
+        s.symbol.startsWith('tʂ')?'ʂ':'ɕ')
       const t=mix(s.start,s.end,.754)
       keys.push({...s,from:t,to:t,center:t,target:release,lead:0})
     }

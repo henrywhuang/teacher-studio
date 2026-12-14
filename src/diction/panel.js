@@ -112,6 +112,11 @@ function wordButton(id, deck) {
   return `<button data-word="${id}" ${press(id === deck.id)}><span lang="${w.short ? 'zh-Hant' : w.lang}">${title}</span><small>${meaning}</small></button>`
 }
 function transcript(word) {
+  if (word.lang === 'zh') {
+    const syllables = word.phrases.map(([text, , , pinyin], i) =>
+      `<button data-part="${i}" aria-label="${text} ${pinyin}"><span lang="zh-Latn">${pinyin}</span>${text}</button>`)
+    return `<div class="speech-script mandarin" lang="zh-Hans" role="group" aria-label="點字定位">${syllables.join('')}</div>`
+  }
   const buttons = word.phrases.map(([text], i) => `<button data-part="${i}">${text}</button>`).join(' ')
   return `<div class="speech-script" lang="kk" role="group" aria-label="點詞定位">${buttons}</div>
     <p class="speech-translation">${word.meaning}</p>`
@@ -124,7 +129,7 @@ export function dictionPanel(state, ui) {
     score: { sounds },
   } = deck
   const lang = word.lang
-  const lesson = deck.bank === 'course'
+  const lesson = deck.bank === 'course' || deck.bank === 'zh'
   const collection = banks[deck.bank]
   const [heading, hint, choices] = deck.group
   const choicesList = collection
@@ -139,8 +144,9 @@ export function dictionPanel(state, ui) {
     .join('')
   return `<div class="speech-panel${lesson ? ' with-course' : ''}">
     <div class="speech-language" role="group" aria-label="發音語言">
-     <button data-language="kk" ${press(lang === 'kk')} aria-label="哈薩克語 Қазақша"><span lang="kk">Қазақша</span> 哈薩克語</button>
-     <button data-language="ru" ${press(lang === 'ru')} aria-label="俄語 Русский"><span lang="ru">Русский</span> 俄語</button>
+     <button data-language="kk" ${press(lang === 'kk')} aria-label="哈薩克語 Қазақша"><span lang="kk">Қазақша</span><small>哈薩克語</small></button>
+     <button data-language="zh" ${press(lang === 'zh')} aria-label="中文 普通話"><span lang="zh-Hant">中文</span><small>普通話</small></button>
+     <button data-language="ru" ${press(lang === 'ru')} aria-label="俄語 Русский"><span lang="ru">Русский</span><small>俄語</small></button>
     </div>
     ${lang === 'kk' ? `<div class="speech-banks" role="group" aria-label="選擇音源"><button data-bank="course" ${press(lesson)}>${icon('pronounce', 15)}課堂女聲</button><button data-bank="kk" ${press(!lesson)}>詞句練習</button></div>` : ''}
     <div class="speech-title"><h2>${heading}</h2>${lesson ? '' : `<button class="sub" data-classroom="1">${word.clip ? '看例詞' : '課堂動作'}</button>`}<button class="sub" data-list="true">${lesson ? '全部例句' : '全部練習'} ${icon('collapse', 13)}</button></div>
@@ -157,7 +163,7 @@ export function dictionPanel(state, ui) {
             ? lesson
               ? ''
               : '<span>·</span>'
-            : `<button data-sound="${i}" ${press(i === deck.active)} title="${s.hint}" aria-label="${s.glyph} ${s.symbol}，${s.hint}"><span lang="${lang}">${s.glyph.startsWith('·') || (s.symbol === 'j' && s.glyph === 'е') ? '[' + s.symbol + ']' : s.glyph}</span></button>`,
+            : `<button data-sound="${i}" ${press(i === deck.active)} title="${s.hint}" aria-label="${s.glyph} ${s.symbol}，${s.hint}"><span lang="${lang}">${lang === 'zh' ? s.symbol : s.glyph.startsWith('·') || (s.symbol === 'j' && s.glyph === 'е') ? '[' + s.symbol + ']' : s.glyph}</span></button>`,
         )
         .join('')}
     </div>
@@ -181,7 +187,7 @@ export function dictionPanel(state, ui) {
     <div class="speech-detail"><i></i>舌尖　<i class="blade"></i>舌面　·　口腔側視示意　·　點按音段定格</div>
     <div class="speech-title speech-library" tabindex="-1"><h2>${lesson ? '全部例句' : '全部練習'}</h2><small>${collection.length} 組 · ${lesson ? 'Sulafat 女聲' : '合成語音'}</small></div>
     <div class="speech-list">${choicesList}</div>
-    <p class="speech-credit">${lesson ? '課堂配音由 Gemini 3.8 Flash TTS 合成，使用 Sulafat 女聲。點選句中單詞可暫停查看。' : '示範音由 Silero 合成。'}口型與舌位依發音特徵設計，音段時間為估計值。</p>
+    <p class="speech-credit">${lesson ? '課堂配音由 Gemini 3.8 Flash TTS 合成，使用 Sulafat 女聲。' + (lang === 'zh' ? '點字看口型。拼音下方列出該字的音段，連讀變調以錄音為準。' : '點選句中單詞可暫停查看。') : '示範音由 Silero 合成。'}口型與舌位依發音特徵設計，音段時間為估計值。</p>
   </div>`
 }
 
