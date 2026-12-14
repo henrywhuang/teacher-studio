@@ -36,22 +36,22 @@
   },
   {
     "id": "Explain",
-    "title": "雙手講解　43.6 MB",
+    "title": "雙手講解　43.7 MB",
     "src": "models/Explain.glb"
   },
   {
     "id": "Point",
-    "title": "指向上方　39.6 MB",
+    "title": "指向上方　38.6 MB",
     "src": "models/Point.glb"
   },
   {
     "id": "Wave",
-    "title": "揮手招呼　39.5 MB",
+    "title": "揮手招呼　38.4 MB",
     "src": "models/Wave.glb"
   },
   {
     "id": "Encourage",
-    "title": "握拳鼓勵　40.4 MB",
+    "title": "握拳鼓勵　38.9 MB",
     "src": "models/Encourage.glb"
   }
 ]
