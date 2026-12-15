@@ -78,7 +78,7 @@ test('eight classroom recordings and 72 spoken characters have an ordered Mandar
     for(let i=0;i<=w.duration*120;i++){
       const q=score.at(i/120)
       assert(Object.values(q).every(Number.isFinite))
-      assert(q.Seal>=0 && q.Seal<=1 && q.Funnel<=.23 && q.Jaw<=.455)
+      assert(q.Seal>=0 && q.Seal<=1 && q.Funnel>=0 && q.Funnel<.402 && q.Jaw<=.42)
       samples++
     }
   }
@@ -129,7 +129,8 @@ test('stops close before sound, vowel gestures relax during the two Mandarin phr
     const score=delivery(words[id])
     for(const stop of score.sounds.filter(t=>t.kind==='seal')) {
       const c=Array.from({length:41},(_,i)=>score.at(stop.start+i*(stop.end-stop.start)/40))
-      assert(c.some(q=>q.Seal>.99 && q.Funnel<.001))
+      assert(c.some(q=>q.Seal>.9999))
+      assert(score.at(stop.center).Seal>.9999)
     }
   }
 })

@@ -56,7 +56,16 @@ export interface Actor {
   /** Explicit articulated performance. The manual face remains recoverable. */
   diction?: boolean
   face: Partial<Record<Channel, number>>
-  wind: { Wind: number; Heading: number; Tempo: number; Fan: number; Drape: number; LockGuide: number }
+  wind: {
+    CrownLift: number
+    FringeTaper: number
+    Wind: number
+    Heading: number
+    Tempo: number
+    Fan: number
+    Drape: number
+    LockGuide: number
+  }
   autoBlink: boolean
   /** Secondary motion time advances when true. */
   animate: boolean

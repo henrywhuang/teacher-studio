@@ -84,7 +84,10 @@ test('conversational rounding keeps lip width without merging rounded vowels', (
   assert(round('o',false).Funnel > .8)
   for(const w of Object.values(words)){
     const tr=delivery(w)
-    for(let k=0;k<=Math.round(w.duration*120);k++)assert(tr.at(k/120).Funnel<.23)
+    // A single ceiling for all three languages flattened the Mandarin
+    // vowel contrast. The measured aperture is tested on the real mesh.
+    const limit=w.lang==='zh'?.402:.23
+    for(let k=0;k<=Math.round(w.duration*120);k++)assert(tr.at(k/120).Funnel<limit)
   }
 })
 
@@ -118,12 +121,14 @@ test('switching speech style during a labial stop cannot undo closure', () => {
   const deck=reader()
   for(const [id,word] of Object.entries(words)){
     for(const [glyph,ipa,start,end] of word.events){
-      if(!['m','mʲ','p','pʲ','b','bʲ'].includes(ipa))continue
+      if(!['m','mʲ','p','pʲ','b','bʲ','pʰ'].includes(ipa))continue
       const t=start+(end-start)*(ipa==='m'?.42:.28)
       deck.restore({id,at:t})
       const before=deck.controls
-      assert(before.Seal>.96 && before.Funnel<.01,id+' '+glyph)
+      assert(before.Seal>.96,id+' '+glyph)
+      if(word.lang!=='zh')assert(before.Funnel<.01,id+' '+glyph)
       deck.setStyle('clear')
+      if(word.lang==='zh')assert(deck.controls.Seal>.99)
       deck.setStyle('flow')
       assert.equal(deck.time,t)
       assert.deepEqual(deck.controls,before)

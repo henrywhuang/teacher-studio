@@ -2,7 +2,9 @@
 // Preserve the native +Z up, -Y forward coordinates through both passes.
 struct Stage {
   wave: vec4f,        // heading cosine, sine, strength, temporal phase
+  harmonic: vec4f,    // second and third phases, two alignment lanes
   shape: vec4f,       // fan difference, free tail, free fringe, first thorax row
+  limits: vec4f,      // face-framing travel (R/L) and collar lift (R/L), metres
   joints: array<vec4f, 768>,
 }
 @group(0) @binding(0) var<uniform> stage: Stage;
@@ -48,9 +50,11 @@ fn posed(i: u32, flags: u32) -> vec3f {
   let t = saturate(select((1.553 - p.z) * 7.45, (1.515 - p.z) * 2.53, tail));
   if (t <= .001) { return q; }
   let bend = t * t;
-  let phase = stage.wave.w - 1.26 * t + 1.7 * p.x;
-  let wave = (.54 + .65 * sin(phase) + .22 * sin(1.73*phase + .41) +
-              .079 * cos(3.1*phase)) * stage.wave.z * select(.018,.089,tail) * bend;
+  let local = 1.7 * p.x - 1.26 * t;
+  let wave = (.54 + .65 * sin(stage.wave.w + local)
+              + .22 * sin(stage.harmonic.x + 1.73*local)
+              + .079 * cos(stage.harmonic.y + 3.1*local))
+              * stage.wave.z * select(.018,.089,tail) * bend;
   let lift = select(stage.shape.z, stage.shape.y, tail) * bend;
   if (tail) {
     // The soft stop acts only into the torso. Along the coat and away
@@ -70,9 +74,19 @@ fn posed(i: u32, flags: u32) -> vec3f {
     let glide = .008 * nearCoat*nearCoat * sweep / (sweep+.000625);
     q += delta + back*(glide + inward - inward*inverseSqrt(1. + ratio*ratio));
   } else {
-    q.x += wave * stage.wave.x + r.x * sign(p.x)*lift*.009;
-    q.y += wave * stage.wave.y - lift*.018;
-    q.z += wave * wave * 3.1 + lift*.006;
+    let travel = select(stage.limits.yw, stage.limits.xz, p.x < 0.) * bend;
+    let delta = vec3f(wave * stage.wave.x + r.x * sign(p.x)*lift*.009,
+                      wave * stage.wave.y - lift*.018, wave * wave * 3.1 + lift*.006);
+    let d2 = dot(delta,delta);
+    let free = .5 * travel.x;
+    var amount = 1.;
+    if (d2 > free*free) {
+      let d = sqrt(d2);
+      let over = d - free;
+      amount = free * (1. + over * inverseSqrt(over*over + free*free)) / d;
+    }
+    q += delta * amount;
+    q.z += travel.y;
   }
   return q;
 }

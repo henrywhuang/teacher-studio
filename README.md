@@ -45,9 +45,15 @@
 | 發音 | 八段哈薩克語課堂女聲，另有哈薩克語和俄語各二十段詞句練習，可聽聲音、看舌位，也能逐音停格。 |
 | 表情 | 有十種嘴型與表情預設。可以調整下顎、唇形、嘴角、舌尖、視線、雙眉及眼瞼，或讓口型跟著無聲示範變化。 |
 | 手勢 | 可同步調整雙手，也能分別選擇左右手。左右皆以角色自身為準。 |
-| 髮絲 | 選擇服貼、原髮型或蓬鬆，拖曳滑桿微調髮頂。再改變風向、風力、陣風頻率和馬尾展開幅度。 |
+| 髮絲 | 分別調整髮頂和臉側髮束。先選「原髮束」、「柔和」或「細長」，再用滑桿微調。風向、風力、陣風頻率和馬尾展開幅度可獨立設定。 |
 
 拖曳旋轉，滑輪或雙指縮放。按住 Shift 拖曳、滑鼠右鍵拖曳或用雙指平移。雙擊舞台可回正鏡頭。聚焦舞台後可用方向鍵、加減鍵、數字 0 和空白鍵操作。手機上可上下拖曳設定區頂端的短橫條，或進入專注模式。
+
+## 臉側髮束
+
+[在斜側面試細長髮束](https://henrywhuang.github.io/teacher-studio/?quality=detail#p=Front&lens=head&az=45&FringeTaper=1&Wind=0&b=0)。打開「髮絲」，將「臉側髮束」切回「原髮束」看差別。頭部旋轉時，髮根與耳前的短髮都留在原位。分享連結會記住兩個髮型設定。
+
+即時角色會根據當前動作和上衣限制臉側髮束擺動，肩膀接近髮尾時會把它托起。預設造型保留原髮束。已輸出的影片與 GLB 沿用固定髮型。
 
 ## 人物鏡位
 
@@ -131,6 +137,16 @@ npm run preview
 本專案使用 [Three.js](public/licenses/three.txt) 作為圖形引擎。
 
 ## 三語教學
+
+這次的普通話連讀更新適用於即時 3D 舞台。課堂影片仍使用上一版口型。
+
+三種語言共用顎骨、唇緣和舌頭控制。普通話有獨立的連讀曲線，依照每段錄音的強弱、放音位置和標記的輕聲調整。哈薩克語與俄語沿用原本的發音表和音段時序。
+
+- [跟我讀](https://henrywhuang.github.io/teacher-studio/?quality=detail#lens=head&say=zh-title&soundAt=0.5082&tempo=0.5) 可用半速聽「我」接到「讀」。在「我」的滑音之後，下顎繼續降低，到了「讀」嘴角才收得更近。
+- [爸爸、媽媽](https://henrywhuang.github.io/teacher-studio/?quality=detail#lens=head&say=zh-title&soundAt=1.48433&tempo=0.5) 的第二個字都念輕聲。點字後可逐一觀察閉唇和放開。
+- [圖裡有幾條小魚](https://henrywhuang.github.io/teacher-studio/?quality=detail#lens=head&say=zh-folder&soundAt=1.2998) 可直接比較 u、i、ü。嘴角寬度、下顎和舌面前後位置會分別變化。
+
+設計參考包含[普通話正側面唇形實驗](https://www.jstage.jst.go.jp/article/chuugokugogaku/2021/268/2021_54/_article/-char/en)及[高母音的唇寬與開口比較](https://peh-suan.github.io/papers/ICPhS_2023_Lip.pdf)。數值是這個角色的動畫設定，舌形依發音特徵估計。
 
 [自然說話](https://henrywhuang.github.io/teacher-studio/#lens=head&say=kk-dombra&style=flow&soundAt=1.755) 和 [清晰示範](https://henrywhuang.github.io/teacher-studio/#lens=head&say=kk-dombra&style=clear&soundAt=1.755) 使用同一段女聲。點「唇部特寫」後切換，播放位置會保持不變。所有課堂句子和雙語練習預設使用「自然說話」。選「清晰示範」可加強發音動作。發音特寫的水平角度會跟隨頭部，老師指向黑板時仍可從正面或側面觀察雙唇。選「半身」回到舞台鏡位。也可以先定格單字，再切到側面查看。
 

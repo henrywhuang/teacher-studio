@@ -158,6 +158,7 @@ test('static poses, in-place edits and wind reuse the same GPU slots without sta
   })
   let dispatches = 0
   const writes = []
+  let phaseValues
   const device = {
     createShaderModule: () => ({}),
     createBindGroupLayout: () => ({}),
@@ -168,6 +169,8 @@ test('static poses, in-place edits and wind reuse the same GPU slots without sta
     queue: {
       writeBuffer(buffer, off, data, at = 0, n = data.byteLength) {
         assert.ok(off >= 0 && off + n <= buffer.size)
+        if (buffer.label.endsWith('joints and wind'))
+          phaseValues = new Float32Array(data, at, n / 4).slice(3, 6)
         writes.push({ label: buffer.label, off, n })
       },
     },
@@ -213,6 +216,21 @@ test('static poses, in-place edits and wind reuse the same GPU slots without sta
   assert.equal(submit(2), true)
   assert.equal(solver.stats.positionBytes, 0)
   assert.equal(solver.stats.uploadBytes, 32)
+  // At long runtimes a single float clock cannot represent adjacent ticks.
+  // Each harmonic must wrap independently to keep the strand's motion smooth.
+  const turn = 2 * Math.PI
+  const wrap = (turn * 500000 + .001) / 2.4
+  for (const time of [wrap - 1 / 60, wrap, wrap + 1 / 60, 2]) {
+    assert.equal(submit(time), true)
+    assert.equal(solver.stats.uploadBytes, 32)
+    const omega = 2.4 * time
+    const phases = [omega, 1.73 * omega + .41, 3.1 * omega]
+    for (let i = 0; i < phases.length; i++) {
+      assert(phaseValues[i] >= 0 && phaseValues[i] <= turn + 3e-7)
+      assert(Math.abs(Math.sin(phaseValues[i]) - Math.sin(phases[i])) < 3e-7)
+      assert(Math.abs(Math.cos(phaseValues[i]) - Math.cos(phases[i])) < 3e-7)
+    }
+  }
   // A previously hidden surface must catch up to a newer rig on re-entry.
   M[3] = 0.35
   solver.begin(M, wind, 2, 0.75)

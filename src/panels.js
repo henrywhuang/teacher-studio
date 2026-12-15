@@ -238,6 +238,12 @@ function windPanel(s, ui) {
             '-1.00': '服貼', '0.00': '原髮型', '1.00': '蓬鬆',
           }) + slider(a, 'CrownLift'),
         ) +
+        section(
+          '臉側髮束',
+          variants('fringe', a.wind.FringeTaper.toFixed(2), {
+            '0.00': '原髮束', '0.50': '柔和', '1.00': '細長',
+          }) + slider(a, 'FringeTaper'),
+        ) +
         section('風向', compass(a) + slider(a, 'Heading'), subbutton('resetWind', '還原')) +
         section('風力', intro + sliders(a, ['Wind', 'Tempo'])) +
         detail('馬尾與鬢髮', sliders(a, ['Fan', 'Drape', 'LockGuide']), 'locks', ui.open)

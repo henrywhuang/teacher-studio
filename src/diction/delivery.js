@@ -1,4 +1,5 @@
 import { compile, channels } from './score.js'
+import { putonghua } from './mandarin_motion.js'
 
 // At natural speaking speed a cue can last less than two animation frames.
 // Low-pass the articulators separately. The complete closure of a labial
@@ -53,15 +54,17 @@ export function conversational(q,hold=0) {
 
 export function delivery(word, flowing=word.response!=='isolated') {
   const {events,duration}=word, score=compile(events,duration)
-  if(!flowing)return score
+  const chinese=word.lang==='zh'
+  if(!flowing&&!chinese)return score
   const count=Math.ceil(duration*fps)
   const raw=Array.from({length:count+1},(_,i)=>score.at(i/fps))
+  const motion=chinese?putonghua(word,score,raw,!flowing):null
   const contacts=[]
   // Long, sustained vowels can reach a stronger target than those in a
   // short syllable. Envelope and smooth release follow recorded duration,
   // independent of word, speaker, camera or the player's playback rate.
   const holds=new Float32Array(count+1)
-  for(const s of score.sounds){
+  if(!motion)for(const s of score.sounds){
     if(s.kind==='vowel' && s.round>.6){
       const d=s.end-s.start
       const level=ramp((d-.14)/.10)
@@ -86,6 +89,7 @@ export function delivery(word, flowing=word.response!=='isolated') {
     const q={}
     const time=i/fps
     for(const k of channels)q[k]=mean(raw,i,k)
+    if(motion)return motion(q,i)
     let closure=0
     for(const [a,b] of contacts) {
       closure=Math.max(closure,ramp((time-a+.055)/.055)*ramp((b+.054-time)/.054))

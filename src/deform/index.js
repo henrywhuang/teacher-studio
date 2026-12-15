@@ -13,6 +13,7 @@ const CAPACITY = PAGE_VERTICES
 const SLOTS = 256
 const JOINTS = 256
 const WORLD = 1 << 22
+const defaultTravel = [0.006, 0.006, 0, 0]
 const LOCAL_NORMAL = 1 << 23
 const TAIL = 1 << 20
 const FRINGE = 2 << 20
@@ -49,7 +50,8 @@ export async function createDeformer(device, { source } = {}) {
   const queue = device.queue
   const pages = [],
     surfaces = new Map()
-  const pose = new Float32Array(8 + JOINTS * 12)
+  const header = 16 // wind, gust phases, shape, cheek-lock travel
+  const pose = new Float32Array(header + JOINTS * 12)
   const stats = {
     vertices: 0,
     dispatches: 0,
@@ -65,7 +67,7 @@ export async function createDeformer(device, { source } = {}) {
     jointCount = 0
   let rigVersion = 0,
     windVersion = 0
-  const breeze = new Float32Array(8)
+  const breeze = new Float32Array(header)
 
   function buffer(label, size, usage) {
     stats.allocatedBytes += size
@@ -156,37 +158,47 @@ export async function createDeformer(device, { source } = {}) {
 
   // begin can be called twice before the first render (initial load + RAF).
   // Pending surfaces survive that transition and use the most recent palette.
-  function begin(M, wind, phase, fan, thorax = 0) {
+  function begin(M, wind, phase, fan, thorax = 0, limits = defaultTravel) {
     if (M.length % 12 || !M.length || M.length > JOINTS * 12) throw Error('關節矩陣長度錯誤。')
     let changed = jointCount * 12 !== M.length
     if (!changed)
       for (let i = 0; i < M.length; i++) {
-        if (pose[8 + i] !== M[i]) {
+        if (pose[header + i] !== M[i]) {
           changed = true
           break
         }
       }
     if (changed) {
       rigVersion++
-      pose.set(M, 8)
+      pose.set(M, header)
       jointCount = M.length / 12
-      paletteBytes = 32 + M.length * 4
+      paletteBytes = 4 * (header + M.length)
     }
     const angle = (wind.Heading * Math.PI) / 180
     breeze[0] = Math.cos(angle)
     breeze[1] = Math.sin(angle)
     breeze[2] = wind.Wind
-    breeze[3] = wind.Wind ? phase * wind.Tempo * 2.4 : 0
-    breeze[4] = (wind.Fan - fan) * 0.66
-    breeze[5] = 1 - wind.Drape
-    breeze[6] = 1 - wind.LockGuide
+    // Split the slow, common clock from the per-strand phase offsets.
+    // Reducing only the first harmonic would make the others jump at a
+    // wrap. Reduce all three before passing single-precision values to Metal.
+    const omega = wind.Wind ? phase * wind.Tempo * 2.4 : 0
+    const turn = 2 * Math.PI
+    breeze[3] = omega % turn
+    breeze[4] = (omega * 1.73 + .41) % turn
+    breeze[5] = (omega * 3.1) % turn
+    breeze[8] = (wind.Fan - fan) * 0.66
+    breeze[9] = 1 - wind.Drape
+    breeze[10] = 1 - wind.LockGuide
     if (!Number.isInteger(thorax) || thorax < 0 || thorax >= jointCount) throw Error('胸椎索引錯誤。')
-    breeze[7] = 3 * thorax
-    for (let i = 0; i < 8; i++)
+    breeze[11] = 3 * thorax
+    breeze.set(limits, 12)
+    // Inspect from the end so a regular wind-only tick still writes just
+    // 32 bytes. Changes to the groom can also update the last two vectors.
+    for (let i = header - 1; i >= 0; i--)
       if (pose[i] !== breeze[i]) {
         pose.set(breeze)
         windVersion++
-        paletteBytes = Math.max(paletteBytes, 32)
+        paletteBytes = Math.max(paletteBytes, i < 8 ? 32 : 4 * header)
         break
       }
   }

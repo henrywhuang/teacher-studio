@@ -2,6 +2,7 @@ import { poseSampler } from './kinematics.js'
 import { prepareNormalSupport, localNormals } from './deform/adjacency.js'
 import { handLight } from './deform/hand-light.js'
 import { crownGuide } from './crown.js'
+import { fringeGuide, fringeTravel, travelScale } from './fringe.js'
 import { cameraSupport } from './bounds.js'
 import { fitGarment } from './fit/index.js'
 import { armholes } from './tailoring.js'
@@ -240,7 +241,7 @@ function normals(geo, p, matrix, joint) {
   geo.attributes.position.needsUpdate = true
   geo.attributes.normal.needsUpdate = true
 }
-function poseSurface(item, M, wind, phase, fan, actor, solver, upload, torso) {
+function poseSurface(item, M, wind, phase, fan, actor, solver, upload, torso, limits) {
   const geo = item.s.mesh.geometry,
     p = item.working
   const support = item.s.support
@@ -308,9 +309,14 @@ function poseSurface(item, M, wind, phase, fan, actor, solver, upload, torso) {
           v += dv + ny * release
           w += dw + nz * release
         } else {
-          u += wave * c + M[b] * Math.sign(x) * lift * 0.009
-          v += wave * s - lift * 0.018
-          w += wave * wave * 3.1 + lift * 0.006
+          const dx = wave * c + M[b] * Math.sign(x) * lift * 0.009
+          const dy = wave * s - lift * 0.018
+          const dz = wave * wave * 3.1 + lift * 0.006
+          const side = x < 0 ? 0 : 1
+          const scale = travelScale(dx, dy, dz, limits[side] * bend)
+          u += dx * scale
+          v += dy * scale
+          w += dz * scale + limits[side + 2] * bend
         }
       }
     }
@@ -495,7 +501,8 @@ export async function createActor(options = {}, onSurface = () => {}) {
     if (!packs.hands && animateHands && (grip.L.active || grip.R.active)) packs.hands = active?.packs.hands
     for (const side of ['L', 'R'])
       grip[side].set(state.hands[side], packs.hands?.meta.fistPath, animateHands, state['curl' + side])
-    active = { state, packs, groups, manualLips, key, track }
+    const limits = fringeTravel(key, groups[1], !!state.clip)
+    active = { state, packs, groups, manualLips, key, track, limits }
     dirty = rebuild = true
   }
   let controls = {}, lastReading = null, tongueSection = null
@@ -572,7 +579,8 @@ export async function createActor(options = {}, onSurface = () => {}) {
       if (motion) for (const g of groups) tracks[g] = seek(a['@' + g], f)
       if (speech) tracks.voice = seek(a.voice, f)
       const fan = ac.pose === 'Portrait' ? 1 : ac.pose === 'Back' ? 0 : 0.75
-      if (solver) solver.begin(M, ac.wind, windTime, fan, thorax)
+      const travel = active.limits(f)
+      if (solver) solver.begin(M, ac.wind, windTime, fan, thorax, travel)
       for (const x of items) {
         const s = x.s
         if (!s.mesh.visible) continue
@@ -595,6 +603,11 @@ export async function createActor(options = {}, onSurface = () => {}) {
           if (ac.wind.CrownLift && (s.id === 'p39' || s.id === 'p40')) {
             const guide = (x.crown ??= crownGuide(x.base))
             const amount = clamp(ac.wind.CrownLift, -1, 1)
+            for (let j = 0; j < p.length; j++) p[j] += amount * guide[j]
+          }
+          if (ac.wind.FringeTaper && (s.id === 'p43' || s.id === 'p44')) {
+            const guide = (x.fringe ??= fringeGuide(s.id, x.base))
+            const amount = clamp(ac.wind.FringeTaper, 0, 1)
             for (let j = 0; j < p.length; j++) p[j] += amount * guide[j]
           }
           if (x.hand && grip[s.side].active) {
@@ -634,7 +647,7 @@ export async function createActor(options = {}, onSurface = () => {}) {
           }
         }
         if (x.hand) s.occluders.update(M)
-        poseSurface(x, M, ac.wind, windTime, fan, ac, solver, !!localChanged, thorax * 12)
+        poseSurface(x, M, ac.wind, windTime, fan, ac, solver, !!localChanged, thorax * 12, travel)
       }
       dirty = rebuild = false
       lastReading = spoken

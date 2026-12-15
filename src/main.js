@@ -759,6 +759,9 @@ function updateParam(name, n) {
   if (name === 'CrownLift')
     for (const el of aside.querySelectorAll('[data-crown]'))
       el.setAttribute('aria-pressed', +el.dataset.crown === v)
+  if (name === 'FringeTaper')
+    for (const el of aside.querySelectorAll('[data-fringe]'))
+      el.setAttribute('aria-pressed', +el.dataset.fringe === v)
   if (name === 'Wind')
     for (const el of aside.querySelectorAll('[data-wind-level]'))
       el.setAttribute('aria-pressed', +el.dataset.windLevel === v)
@@ -925,6 +928,7 @@ aside.addEventListener('click', (e) => {
     }
     if (ui.hand !== 'LR' && state.camera.focus !== 'hand.' + ui.hand) handCamera('hand.' + ui.hand)
   } else if (d.crown !== undefined) return updateParam('CrownLift', +d.crown)
+  else if (d.fringe !== undefined) return updateParam('FringeTaper', +d.fringe)
   else if (d.windLevel !== undefined) a.wind.Wind = +d.windLevel
   else if (d.action === 'stand') return choosePose('Rest')
   else if (d.action === 'playAll') {
@@ -952,7 +956,7 @@ aside.addEventListener('click', (e) => {
     delete a.curlL
     delete a.curlR
   } else if (d.action === 'resetWind') {
-    a.wind = { ...wind, CrownLift: a.wind.CrownLift }
+    a.wind = { ...wind, CrownLift: a.wind.CrownLift, FringeTaper: a.wind.FringeTaper }
   } else return
   syncActor()
   renderPanel()
